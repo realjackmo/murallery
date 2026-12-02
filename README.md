@@ -8,13 +8,13 @@ All page copy, layout, and styles live in `index.html` (inline `<style>` + `<scr
 
 ## Formspree waitlist ID
 
-The waitlist form posts to Formspree. Replace the placeholder in `index.html`:
+The waitlist form in `index.html` posts to Formspree:
 
 ```html
-<form id="waitlist" action="https://formspree.io/f/FORM_ID" method="POST">
+<form id="waitlist" action="https://formspree.io/f/mjywnowo" method="POST">
 ```
 
-Paste your Formspree form ID in place of `FORM_ID` (example: `https://formspree.io/f/abcdefg`).
+To use a different form, change that `action` URL.
 
 ## Brand assets
 
