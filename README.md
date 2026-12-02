@@ -1,1 +1,65 @@
-# murallery
+# Murallery — coming soon
+
+Static waitlist landing page for [murallery.com](https://murallery.com), served from this repo via **GitHub Pages**.
+
+## Edit copy
+
+All page copy, layout, and styles live in `index.html` (inline `<style>` + `<script>`). Update the hero, “what it is” cards, or footer there.
+
+## Formspree waitlist ID
+
+The waitlist form posts to Formspree. Replace the placeholder in `index.html`:
+
+```html
+<form id="waitlist" action="https://formspree.io/f/FORM_ID" method="POST">
+```
+
+Paste your Formspree form ID in place of `FORM_ID` (example: `https://formspree.io/f/abcdefg`).
+
+## Brand assets
+
+| File | Role |
+| --- | --- |
+| `favicon.svg` | Browser tab icon |
+| `apple-touch-icon.png` | 180×180 home-screen icon |
+| `og.png` | 1200×630 Open Graph / social share image |
+| `CNAME` | Custom domain (`murallery.com`) |
+
+## Deploy (GitHub Pages)
+
+1. Push to `main`.
+2. Repo → **Settings → Pages** → Source: *Deploy from a branch*, branch `main`, folder `/ (root)`.
+3. Set **Custom domain** to `murallery.com` (the `CNAME` file already contains that).
+4. After DNS propagates, enable **Enforce HTTPS**.
+
+## DNS at the registrar
+
+Point the domain at GitHub Pages:
+
+**A records** for `@`:
+
+- `185.199.108.153`
+- `185.199.109.153`
+- `185.199.110.153`
+- `185.199.111.153`
+
+**AAAA records** for `@`:
+
+- `2606:50c0:8000::153`
+- `2606:50c0:8001::153`
+- `2606:50c0:8002::153`
+- `2606:50c0:8003::153`
+
+**CNAME** for `www` → `realjackmo.github.io`
+
+Remove any registrar parking or forwarding records for `@` and `www`.
+
+## Local preview
+
+Open `index.html` in a browser, or from this directory:
+
+```bash
+python3 -m http.server 8000 --bind 127.0.0.1
+```
+
+Then visit `http://127.0.0.1:8000`.

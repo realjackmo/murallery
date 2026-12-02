@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Murallery · The city is the gallery</title>
+  <meta name="description" content="A map of murals and graffiti, with the stories and the artists behind them. Coming soon.">
+  <meta name="theme-color" content="#FF8EC2">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <meta property="og:title" content="Murallery · The city is the gallery">
+  <meta property="og:description" content="A map of murals and graffiti, with the artists behind them. Coming soon.">
+  <meta property="og:image" content="https://murallery.com/og.png">
+  <meta property="og:url" content="https://murallery.com">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Unbounded:wght@600;800&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --pink:#FF8EC2;
+      --ink:#16161A;
+      --concrete:#F5F2EC;
+      --stone:#5A5650;
+      --card:#202026;
+      --muted-light:#CFCAC1;
+    }
+
+    *,*::before,*::after{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{
+      margin:0;
+      font-family:Inter,system-ui,sans-serif;
+      color:var(--ink);
+      background:var(--pink);
+      -webkit-font-smoothing:antialiased;
+      text-rendering:optimizeLegibility;
+    }
+    img,svg{display:block;max-width:100%}
+    a{color:inherit}
+    .wrap{
+      width:min(1200px,100%);
+      margin-inline:auto;
+      padding-inline:clamp(20px,5vw,56px);
+    }
+    .sr-only{
+      position:absolute;
+      width:1px;height:1px;
+      padding:0;margin:-1px;
+      overflow:hidden;clip:rect(0,0,0,0);
+      white-space:nowrap;border:0;
+    }
+
+    /* Header */
+    .site-header{
+      padding-block:22px;
+    }
+    .site-header .wrap{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:16px;
+    }
+    .brand{
+      display:inline-flex;
+      align-items:center;
+      gap:10px;
+      text-decoration:none;
+      color:var(--ink);
+    }
+    .brand svg{width:26px;height:auto;flex-shrink:0}
+    .brand span{
+      font-family:Unbounded,sans-serif;
+      font-weight:800;
+      font-size:20px;
+      letter-spacing:-0.03em;
+      line-height:1;
+    }
+    .coming-soon{
+      font-family:Inter,sans-serif;
+      font-weight:600;
+      font-size:13px;
+      letter-spacing:.18em;
+      text-transform:uppercase;
+      color:var(--ink);
+      white-space:nowrap;
+    }
+
+    /* Hero */
+    .hero{
+      min-height:calc(100svh - 72px);
+      display:flex;
+      align-items:center;
+      padding-block:clamp(32px,6vw,64px) clamp(56px,8vw,96px);
+    }
+    .hero-inner{
+      display:flex;
+      flex-direction:column;
+      align-items:flex-start;
+      gap:clamp(18px,2.5vw,28px);
+      max-width:100%;
+    }
+    .hero-pin{
+      width:clamp(72px,9vw,120px);
+      height:auto;
+    }
+    .hero h1{
+      margin:0;
+      font-family:Unbounded,sans-serif;
+      font-weight:800;
+      font-size:clamp(52px,12.6vw,168px);
+      line-height:.95;
+      letter-spacing:-0.03em;
+      max-width:100%;
+      overflow-wrap:anywhere;
+    }
+    .tagline{
+      margin:0;
+      font-family:Unbounded,sans-serif;
+      font-weight:600;
+      font-size:clamp(24px,3.4vw,44px);
+      line-height:1.15;
+      letter-spacing:-0.02em;
+    }
+    .lede{
+      margin:0;
+      max-width:560px;
+      font-size:clamp(17px,1.35vw,20px);
+      line-height:1.55;
+      color:var(--ink);
+    }
+
+    /* Waitlist form */
+    #waitlist{
+      display:flex;
+      flex-wrap:wrap;
+      gap:12px;
+      width:100%;
+      max-width:560px;
+      margin:0;
+    }
+    #waitlist input[type="email"]{
+      flex:1 1 220px;
+      min-width:0;
+      height:56px;
+      padding:0 22px;
+      border:2px solid var(--ink);
+      border-radius:999px;
+      background:var(--concrete);
+      color:var(--ink);
+      font:500 16px/1.2 Inter,system-ui,sans-serif;
+      outline:none;
+    }
+    #waitlist input[type="email"]::placeholder{color:var(--stone)}
+    #waitlist input[type="email"]:focus-visible,
+    #waitlist button:focus-visible,
+    .brand:focus-visible,
+    .site-footer a:focus-visible{
+      outline:3px solid var(--ink);
+      outline-offset:3px;
+    }
+    #waitlist button{
+      flex:0 0 auto;
+      height:56px;
+      padding:0 28px;
+      border:0;
+      border-radius:999px;
+      background:var(--ink);
+      color:var(--pink);
+      font:600 16px/1 Inter,system-ui,sans-serif;
+      cursor:pointer;
+    }
+    #waitlist button:disabled{
+      opacity:.65;
+      cursor:wait;
+    }
+    #waitlist input[name="_gotcha"]{
+      position:absolute;
+      left:-9999px;
+      width:1px;height:1px;
+      opacity:0;
+    }
+    .form-status{
+      min-height:1.4em;
+      margin:4px 0 0;
+      font-size:15px;
+      font-weight:500;
+      color:var(--ink);
+    }
+
+    /* What it is */
+    .what{
+      background:var(--ink);
+      color:var(--concrete);
+      padding-block:clamp(64px,9vw,120px);
+    }
+    .what h2{
+      margin:0 0 clamp(36px,5vw,56px);
+      max-width:760px;
+      font-family:Unbounded,sans-serif;
+      font-weight:800;
+      font-size:clamp(32px,4.5vw,56px);
+      line-height:1.08;
+      letter-spacing:-0.03em;
+      color:var(--concrete);
+    }
+    .cards{
+      display:grid;
+      grid-template-columns:repeat(auto-fit,minmax(240px,1fr));
+      gap:24px;
+    }
+    .card{
+      background:var(--card);
+      border-radius:24px;
+      padding:32px;
+    }
+    .card-icon{
+      width:36px;
+      height:36px;
+      margin-bottom:20px;
+      color:var(--pink);
+    }
+    .card-icon svg{width:36px;height:36px}
+    .card h3{
+      margin:0 0 12px;
+      font-family:Unbounded,sans-serif;
+      font-weight:600;
+      font-size:22px;
+      line-height:1.2;
+      letter-spacing:-0.02em;
+      color:var(--pink);
+    }
+    .card p{
+      margin:0;
+      font-size:17px;
+      line-height:1.55;
+      color:var(--muted-light);
+    }
+
+    /* Footer */
+    .site-footer{
+      background:var(--ink);
+      border-top:1px solid #2A2A30;
+      padding-block:28px;
+      font-size:14px;
+      color:var(--muted-light);
+    }
+    .site-footer .wrap{
+      display:flex;
+      flex-wrap:wrap;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px 24px;
+    }
+    .site-footer a{
+      color:var(--muted-light);
+      text-decoration:none;
+    }
+    .site-footer a:hover{text-decoration:underline}
+
+    @media (max-width:420px){
+      #waitlist button{width:100%}
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="/">
+        <svg viewBox="0 0 100 114" aria-hidden="true">
+          <path d="M50 6C29 6 14 21 14 41c0 24 36 55 36 55s36-31 36-55C86 21 71 6 50 6Z" fill="#16161A"/>
+          <path d="M34 54V30l16 15 16-15v24" fill="none" stroke="#FF8EC2" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>murallery</span>
+      </a>
+      <div class="coming-soon">Coming soon</div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" aria-label="Introduction">
+      <div class="wrap hero-inner">
+        <svg class="hero-pin" viewBox="0 0 100 114" aria-hidden="true">
+          <path d="M50 6C29 6 14 21 14 41c0 24 36 55 36 55s36-31 36-55C86 21 71 6 50 6Z" fill="#16161A"/>
+          <rect x="22" y="48" width="7" height="26" rx="3.5" fill="#16161A"/>
+          <circle cx="25.5" cy="76" r="5" fill="#16161A"/>
+          <rect x="46.5" y="90" width="7" height="14" rx="3.5" fill="#16161A"/>
+          <circle cx="50" cy="106" r="5.5" fill="#16161A"/>
+          <path d="M34 54V30l16 15 16-15v24" fill="none" stroke="#FF8EC2" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+
+        <h1>murallery</h1>
+        <p class="tagline">The city is the gallery.</p>
+        <p class="lede">A map of murals and graffiti, with the stories and the artists behind every wall. Leave your email and we'll tell you when it's live.</p>
+
+        <form id="waitlist" action="https://formspree.io/f/FORM_ID" method="POST" novalidate>
+          <label class="sr-only" for="email">Email</label>
+          <input id="email" type="email" name="email" autocomplete="email" required placeholder="you@email.com">
+          <input type="text" name="_gotcha" tabindex="-1" autocomplete="off" aria-hidden="true">
+          <button type="submit">Notify me</button>
+        </form>
+        <p class="form-status" id="form-status" role="status" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <section class="what" aria-labelledby="what-heading">
+      <div class="wrap">
+        <h2 id="what-heading">Every wall has a story. We're putting them on the map.</h2>
+        <div class="cards">
+          <article class="card">
+            <div class="card-icon" aria-hidden="true">
+              <svg viewBox="0 0 100 114">
+                <path d="M50 6C29 6 14 21 14 41c0 24 36 55 36 55s36-31 36-55C86 21 71 6 50 6Z" fill="#FF8EC2"/>
+                <path d="M34 54V30l16 15 16-15v24" fill="none" stroke="#16161A" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <h3>Find walls near you</h3>
+            <p>Murals, pieces and tags on one map, so you can plan a walk or stumble onto something new.</p>
+          </article>
+
+          <article class="card">
+            <div class="card-icon" aria-hidden="true">
+              <svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="18" cy="12" r="5.5"/>
+                <path d="M8 30c1.8-6.2 5.2-9 10-9s8.2 2.8 10 9"/>
+              </svg>
+            </div>
+            <h3>Meet the artists</h3>
+            <p>Every piece credits the person who painted it, with their other work and where to follow them.</p>
+          </article>
+
+          <article class="card">
+            <div class="card-icon" aria-hidden="true">
+              <svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+                <path d="M18 8v20M8 18h20"/>
+              </svg>
+            </div>
+            <h3>Add what you spot</h3>
+            <p>Found a new wall? Snap it, pin it and help keep the map fresh before the buff gets it.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div>© 2026 Murallery</div>
+      <a href="mailto:hello@murallery.com">hello@murallery.com</a>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var form = document.getElementById("waitlist");
+      var statusEl = document.getElementById("form-status");
+      var button = form.querySelector('button[type="submit"]');
+      var emailInput = form.querySelector('input[name="email"]');
+
+      function setStatus(message) {
+        statusEl.textContent = message || "";
+      }
+
+      function isValidEmail(value) {
+        return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value).trim());
+      }
+
+      form.addEventListener("submit", function (event) {
+        event.preventDefault();
+        var email = emailInput.value.trim();
+
+        if (!isValidEmail(email)) {
+          setStatus("Please enter a valid email.");
+          emailInput.focus();
+          return;
+        }
+
+        button.disabled = true;
+        setStatus("");
+
+        fetch(form.action, {
+          method: "POST",
+          headers: {
+            Accept: "application/json"
+          },
+          body: new FormData(form)
+        })
+          .then(function (response) {
+            if (!response.ok) {
+              throw new Error("Request failed");
+            }
+            form.reset();
+            setStatus("You're on the list. See you on the streets.");
+          })
+          .catch(function () {
+            setStatus("Something went wrong. Try again in a moment.");
+          })
+          .finally(function () {
+            button.disabled = false;
+          });
+      });
+    })();
+  </script>
+</body>
+</html>
