@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Murallery Journal · Blog</title>
+  <meta name="description" content="Stories behind the pins — artists, walls and scenes from the Murallery map.">
+  <meta name="theme-color" content="#FF8EC2">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <meta property="og:title" content="Murallery Journal · Blog">
+  <meta property="og:description" content="Stories behind the pins — artists, walls and scenes from the Murallery map.">
+  <meta property="og:image" content="https://murallery.com/og.png">
+  <meta property="og:url" content="https://murallery.com/blog/">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Unbounded:wght@600;800&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --pink:#FF8EC2;
+      --ink:#16161A;
+      --concrete:#F5F2EC;
+      --stone:#5A5650;
+      --card:#202026;
+      --muted-light:#CFCAC1;
+    }
+    *,*::before,*::after{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:Inter,system-ui,sans-serif;
+      color:var(--ink);
+      background:var(--pink);
+      -webkit-font-smoothing:antialiased;
+      text-rendering:optimizeLegibility;
+    }
+    img,svg{display:block;max-width:100%}
+    a{color:inherit}
+    .wrap{
+      width:min(1200px,100%);
+      margin-inline:auto;
+      padding-inline:clamp(20px,5vw,56px);
+    }
+    .site-header{padding-block:22px}
+    .site-header .wrap{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:16px;
+    }
+    .brand{
+      display:inline-flex;
+      align-items:center;
+      gap:10px;
+      text-decoration:none;
+      color:var(--ink);
+    }
+    .brand svg{width:26px;height:auto;flex-shrink:0}
+    .brand span{
+      font-family:Unbounded,sans-serif;
+      font-weight:800;
+      font-size:20px;
+      letter-spacing:-0.03em;
+      line-height:1;
+    }
+    .header-nav{
+      display:flex;
+      align-items:center;
+      gap:clamp(14px,3vw,28px);
+    }
+    .header-nav a{
+      font-family:Inter,sans-serif;
+      font-weight:600;
+      font-size:13px;
+      letter-spacing:.18em;
+      text-transform:uppercase;
+      color:var(--ink);
+      text-decoration:none;
+      white-space:nowrap;
+    }
+    .header-nav a:hover,
+    .site-footer a:hover{text-decoration:underline}
+    .brand:focus-visible,
+    .header-nav a:focus-visible,
+    .post-card:focus-visible,
+    .site-footer a:focus-visible{
+      outline:3px solid var(--ink);
+      outline-offset:3px;
+    }
+    .page{
+      padding-block:clamp(32px,6vw,72px) clamp(64px,9vw,120px);
+    }
+    .eyebrow{
+      margin:0 0 16px;
+      font:600 13px/1.2 Inter,system-ui,sans-serif;
+      letter-spacing:.18em;
+      text-transform:uppercase;
+    }
+    .page h1{
+      margin:0 0 18px;
+      max-width:18ch;
+      font-family:Unbounded,sans-serif;
+      font-weight:800;
+      font-size:clamp(36px,6vw,72px);
+      line-height:1.05;
+      letter-spacing:-0.03em;
+    }
+    .byline{
+      margin:0 0 clamp(28px,4vw,40px);
+      font-size:15px;
+      font-weight:500;
+      color:var(--stone);
+    }
+    .intro{
+      max-width:720px;
+      display:flex;
+      flex-direction:column;
+      gap:18px;
+    }
+    .intro p{
+      margin:0;
+      font-size:clamp(17px,1.35vw,20px);
+      line-height:1.55;
+    }
+    .posts{
+      margin-top:clamp(40px,6vw,72px);
+      display:grid;
+      gap:24px;
+    }
+    .posts h2{
+      margin:0;
+      font-family:Unbounded,sans-serif;
+      font-weight:800;
+      font-size:clamp(22px,3vw,28px);
+      letter-spacing:-0.03em;
+    }
+    .post-card{
+      display:block;
+      text-decoration:none;
+      background:var(--ink);
+      color:var(--concrete);
+      border-radius:24px;
+      padding:clamp(28px,4vw,36px);
+      max-width:760px;
+    }
+    .post-card .meta{
+      margin:0 0 12px;
+      font:600 12px/1.2 Inter,system-ui,sans-serif;
+      letter-spacing:.16em;
+      text-transform:uppercase;
+      color:var(--pink);
+    }
+    .post-card h3{
+      margin:0 0 12px;
+      font-family:Unbounded,sans-serif;
+      font-weight:600;
+      font-size:clamp(22px,3vw,28px);
+      line-height:1.2;
+      letter-spacing:-0.02em;
+      color:var(--pink);
+    }
+    .post-card p{
+      margin:0;
+      font-size:17px;
+      line-height:1.55;
+      color:var(--muted-light);
+    }
+    .site-footer{
+      background:var(--ink);
+      border-top:1px solid #2A2A30;
+      padding-block:28px;
+      font-size:14px;
+      color:var(--muted-light);
+    }
+    .site-footer .wrap{
+      display:flex;
+      flex-wrap:wrap;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px 24px;
+    }
+    .site-footer a{
+      color:var(--muted-light);
+      text-decoration:none;
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="/">
+        <svg viewBox="0 0 100 114" aria-hidden="true">
+          <path d="M50 6C29 6 14 21 14 41c0 24 36 55 36 55s36-31 36-55C86 21 71 6 50 6Z" fill="#16161A"/>
+          <path d="M34 54V30l16 15 16-15v24" fill="none" stroke="#FF8EC2" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>murallery</span>
+      </a>
+      <nav class="header-nav" aria-label="Primary">
+        <a href="/">Home</a>
+        <a href="/blog/" aria-current="page">Blog</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page">
+    <div class="wrap">
+      <p class="eyebrow">Murallery Journal</p>
+      <h1>Welcome to the Murallery Journal</h1>
+      <p class="byline">Dec 1, 2026 · @Jack Molchanov</p>
+
+      <div class="intro">
+        <p>Every wall has a story, and most of them disappear before anyone writes it down. Murallery is a map of the world's murals, graffiti, stickers and tags: who made them, where to stand to see them, and whether they are still there.</p>
+        <p>The Journal is where we tell the stories behind the pins. Each article profiles one artist or one scene, walks through the works worth travelling for, and links every piece back to its spot on the map. Some posts cover legends whose walls are protected and restored. Others cover the street, where a piece can be buffed overnight, so we date everything and mark what is gone.</p>
+        <p>We start in our home city, New York, and with an artist who has painted more of it than almost anyone from abroad: Eduardo Kobra.</p>
+      </div>
+
+      <section class="posts" aria-labelledby="latest-heading">
+        <h2 id="latest-heading">Latest</h2>
+        <a class="post-card" href="/blog/eduardo-kobra/">
+          <p class="meta">Article #1</p>
+          <h3>Eduardo Kobra: the man who paints history in technicolor</h3>
+          <p>Kobra takes black-and-white history and repaints it in prisms of colour, at the scale of whole buildings — from São Paulo tags to Guinness records and a New York walk.</p>
+        </a>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div>© 2026 Murallery</div>
+      <a href="mailto:psss@murellary.com">psss@murellary.com</a>
+    </div>
+  </footer>
+</body>
+</html>

@@ -76,6 +76,26 @@
       letter-spacing:-0.03em;
       line-height:1;
     }
+    .header-nav{
+      display:flex;
+      align-items:center;
+      gap:clamp(14px,3vw,28px);
+    }
+    .header-nav a{
+      font-family:Inter,sans-serif;
+      font-weight:600;
+      font-size:13px;
+      letter-spacing:.18em;
+      text-transform:uppercase;
+      color:var(--ink);
+      text-decoration:none;
+      white-space:nowrap;
+    }
+    .header-nav a:hover{text-decoration:underline}
+    .header-nav a:focus-visible{
+      outline:3px solid var(--ink);
+      outline-offset:3px;
+    }
     .coming-soon{
       font-family:Inter,sans-serif;
       font-weight:600;
@@ -273,7 +293,10 @@
         </svg>
         <span>murallery</span>
       </a>
-      <div class="coming-soon">Coming soon</div>
+      <nav class="header-nav" aria-label="Primary">
+        <a href="/blog/">Blog</a>
+        <div class="coming-soon">Coming soon</div>
+      </nav>
     </div>
   </header>
 

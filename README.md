@@ -4,7 +4,13 @@ Static waitlist landing page for [murallery.com](https://murallery.com), served 
 
 ## Edit copy
 
-All page copy, layout, and styles live in `index.html` (inline `<style>` + `<script>`). Update the hero, “what it is” cards, or footer there.
+Landing page copy, layout, and styles live in `index.html` (inline `<style>` + `<script>`). Update the hero, “what it is” cards, or footer there.
+
+## Blog / Journal
+
+- Index: `blog/index.html` → https://murallery.com/blog/
+- Sample article: `blog/eduardo-kobra/index.html` → https://murallery.com/blog/eduardo-kobra/
+- Wikimedia Commons photos for the Kobra piece live under `blog/eduardo-kobra/images/` with on-page credits.
 
 ## Formspree waitlist ID
 
