@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin · Murallery</title>
+  <meta name="description" content="Murallery admin — run the local Express backend to sign in.">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#FF8EC2">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Unbounded:wght@600;800&display=swap" rel="stylesheet">
+  <script src="/admin/config.js"></script>
+  <style>
+    :root{
+      --pink:#FF8EC2;
+      --ink:#16161A;
+      --concrete:#F5F2EC;
+      --stone:#5A5650;
+      --muted-light:#CFCAC1;
+    }
+    *,*::before,*::after{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:Inter,system-ui,sans-serif;
+      color:var(--ink);
+      background:var(--pink);
+      -webkit-font-smoothing:antialiased;
+      text-rendering:optimizeLegibility;
+      min-height:100svh;
+      display:flex;
+      flex-direction:column;
+    }
+    a{color:inherit}
+    .wrap{
+      width:min(1200px,100%);
+      margin-inline:auto;
+      padding-inline:clamp(20px,5vw,56px);
+    }
+    .site-header{padding-block:22px}
+    .site-header .wrap{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:16px;
+    }
+    .brand{
+      display:inline-flex;
+      align-items:center;
+      gap:10px;
+      text-decoration:none;
+      color:var(--ink);
+    }
+    .brand svg{width:26px;height:auto;flex-shrink:0;display:block}
+    .brand span{
+      font-family:Unbounded,sans-serif;
+      font-weight:800;
+      font-size:20px;
+      letter-spacing:-0.03em;
+      line-height:1;
+    }
+    .header-nav{
+      display:flex;
+      align-items:center;
+      gap:clamp(14px,3vw,28px);
+    }
+    .header-nav a{
+      font-family:Inter,sans-serif;
+      font-weight:600;
+      font-size:13px;
+      letter-spacing:.18em;
+      text-transform:uppercase;
+      color:var(--ink);
+      text-decoration:none;
+      white-space:nowrap;
+    }
+    .header-nav a[aria-current="page"]{text-decoration:underline}
+    .header-nav a:hover{text-decoration:underline}
+    .brand:focus-visible,
+    .header-nav a:focus-visible,
+    .site-footer a:focus-visible,
+    .note a:focus-visible{
+      outline:3px solid var(--ink);
+      outline-offset:3px;
+    }
+    main{
+      flex:1;
+      display:flex;
+      align-items:center;
+      padding-block:clamp(40px,8vw,96px);
+    }
+    .note{
+      max-width:560px;
+      display:flex;
+      flex-direction:column;
+      gap:16px;
+    }
+    .note h1{
+      margin:0;
+      font-family:Unbounded,sans-serif;
+      font-weight:800;
+      font-size:clamp(32px,5vw,48px);
+      line-height:1.08;
+      letter-spacing:-0.03em;
+    }
+    .note p{
+      margin:0;
+      font-size:clamp(17px,1.35vw,20px);
+      line-height:1.55;
+    }
+    .note a{
+      font-weight:600;
+      text-decoration:underline;
+    }
+    .site-footer{
+      background:var(--ink);
+      border-top:1px solid #2A2A30;
+      padding-block:28px;
+      font-size:14px;
+      color:var(--muted-light);
+    }
+    .site-footer .wrap{
+      display:flex;
+      flex-wrap:wrap;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px 24px;
+    }
+    .site-footer a{
+      color:var(--muted-light);
+      text-decoration:none;
+    }
+    .site-footer a:hover{text-decoration:underline}
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="/">
+        <svg viewBox="0 0 100 114" aria-hidden="true">
+          <path d="M50 6C29 6 14 21 14 41c0 24 36 55 36 55s36-31 36-55C86 21 71 6 50 6Z" fill="#16161A"/>
+          <path d="M34 54V30l16 15 16-15v24" fill="none" stroke="#FF8EC2" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>murallery</span>
+      </a>
+      <nav class="header-nav" aria-label="Primary">
+        <a href="/blog/">Blog</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="wrap note" id="admin-note">
+      <h1>Admin</h1>
+      <p>The admin app is not hosted on this site yet. Run the Express backend locally, then sign in here:</p>
+      <p><a id="local-login" href="http://localhost:3000/login">http://localhost:3000/login</a></p>
+      <p>See <code>backend/README.md</code> for setup. When a production backend URL is ready, set <code>window.ADMIN_BASE</code> in <code>/admin/config.js</code>.</p>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div>© 2026 Murallery</div>
+      <a href="mailto:psss@murellary.com">psss@murellary.com</a>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var base = typeof window.ADMIN_BASE === "string" ? window.ADMIN_BASE.trim() : "";
+      if (!base) return;
+      var target = base.replace(/\/$/, "") + "/login";
+      window.location.replace(target);
+    })();
+  </script>
+</body>
+</html>
