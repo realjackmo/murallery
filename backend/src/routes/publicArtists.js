@@ -73,7 +73,7 @@ function createPublicArtistsRouter(db) {
             const pic = artist.picture_url
               ? `<img class="thumb" src="${escapeHtml(artist.picture_url)}" alt="" loading="lazy">`
               : `<div class="thumb thumb-empty" aria-hidden="true"></div>`;
-            return `<li data-artist-name="${escapeHtml(artist.name)}">
+            return `<li class="artist-card" data-artist-name="${escapeHtml(artist.name)}">
               <a class="artist-row" href="/artists/${escapeHtml(artist.slug)}">
                 ${pic}
                 <span class="artist-copy">
@@ -89,14 +89,23 @@ function createPublicArtistsRouter(db) {
             </li>`;
           })
           .join('')}</ul>
-         <p id="artists-search-empty" class="empty hidden" hidden>No artists match that name.</p>`
+         <p class="m-search__empty" hidden>No artists match “<span></span>”. Try a city or country instead.</p>`
       : `<p class="empty">No artists yet.</p>`;
 
     const search = artists.length
-      ? `<div class="artists-search">
-          <label class="sr-only" for="artists-search">Search artists by name</label>
-          <input id="artists-search" type="search" placeholder="Search artists by name" autocomplete="off" spellcheck="false">
-        </div>`
+      ? `<div class="m-search" role="search">
+          <label for="artist-search" class="m-visually-hidden">Search artists</label>
+          <svg class="m-search__icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.5"/>
+            <line x1="15.5" y1="15.5" x2="21" y2="21" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+          </svg>
+          <input id="artist-search" type="search" autocomplete="off" spellcheck="false"
+                 placeholder="Search by artist, city or country"
+                 aria-describedby="artist-search-count">
+          <button type="button" class="m-search__clear" aria-label="Clear search" hidden>×</button>
+          <kbd class="m-search__hint" aria-hidden="true">/</kbd>
+        </div>
+        <p id="artist-search-count" class="m-search__count" aria-live="polite"></p>`
       : '';
 
     const body = `

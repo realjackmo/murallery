@@ -92,8 +92,9 @@ a {
   line-height: 1.5;
 }
 
-.sr-only {
-  position: absolute;
+.sr-only,
+.m-visually-hidden {
+  position: absolute !important;
   width: 1px;
   height: 1px;
   padding: 0;
@@ -104,23 +105,87 @@ a {
   border: 0;
 }
 
-.artists-search {
+.m-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  max-width: 100%;
+  margin: 8px 0 10px;
+  background: #f3f1ec;
+  border: 3px solid #111;
+  color: #111;
+}
+
+.m-search__icon {
+  width: 26px;
+  height: 26px;
+  margin-left: 20px;
+  flex: none;
+}
+
+.m-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  outline: none;
+  font: 500 22px/1.2 Inter, system-ui, sans-serif;
+  color: #111;
+  padding: 20px 16px;
+}
+
+.m-search input::placeholder {
+  color: #6f6b66;
+}
+
+.m-search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.m-search:focus-within {
+  box-shadow: 6px 6px 0 #111;
+}
+
+.m-search__clear {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin-right: 12px;
+  border: 0;
+  background: #111;
+  color: #ff8ec2;
+  font: 700 26px/1 Inter, system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.m-search__clear:focus-visible {
+  outline: 3px solid #111;
+  outline-offset: 3px;
+}
+
+.m-search__hint {
+  flex: none;
+  margin-right: 18px;
+  padding: 2px 9px;
+  border: 2px solid #111;
+  font: 600 15px Inter, system-ui, sans-serif;
+}
+
+.m-search:focus-within .m-search__hint,
+.m-search.has-value .m-search__hint {
+  display: none;
+}
+
+.m-search__count {
   margin: 0 0 20px;
+  font: 500 16px Inter, system-ui, sans-serif;
+  color: #111;
 }
 
-.artists-search input {
-  width: min(420px, 100%);
-  border: 2px solid var(--ink);
-  background: #fff;
-  color: var(--ink);
-  font: inherit;
-  font-size: 15px;
-  padding: 12px 14px;
-}
-
-.artists-search input:focus {
-  outline: 3px solid rgba(22, 22, 26, 0.18);
-  outline-offset: 2px;
+.m-search__empty {
+  padding: 28px;
+  border: 3px dashed #111;
+  font: 500 18px Inter, system-ui, sans-serif;
 }
 
 .artist-list > li[hidden] {
@@ -129,6 +194,17 @@ a {
 
 .hidden {
   display: none !important;
+}
+
+@media (max-width: 600px) {
+  .m-search input {
+    font-size: 18px;
+    padding: 16px 12px;
+  }
+
+  .m-search__hint {
+    display: none;
+  }
 }
 
 .crumb {
