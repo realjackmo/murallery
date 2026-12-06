@@ -4,7 +4,10 @@ const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
 const bcrypt = require('bcrypt');
-const { seedArtistsFromCsv } = require('./lib/seedArtists');
+const {
+  seedArtistsFromCsv,
+  repairArtistReadMoreLinks,
+} = require('./lib/seedArtists');
 
 const BCRYPT_ROUNDS = 12;
 
@@ -81,6 +84,7 @@ function migrate(db) {
       short_bio TEXT NOT NULL DEFAULT '',
       instagram TEXT,
       website TEXT,
+      read_more TEXT,
       external_id TEXT UNIQUE,
       notes TEXT,
       created_at TEXT NOT NULL DEFAULT (datetime('now')),
@@ -108,6 +112,7 @@ function migrate(db) {
   // Additive columns for DBs created before sheet metadata existed.
   ensureColumn(db, 'artists', 'external_id', 'TEXT');
   ensureColumn(db, 'artists', 'notes', 'TEXT');
+  ensureColumn(db, 'artists', 'read_more', 'TEXT');
   db.exec(
     'CREATE UNIQUE INDEX IF NOT EXISTS idx_artists_external_id ON artists(external_id)'
   );
@@ -143,6 +148,10 @@ function createDb(options = {}) {
   if (options.seedArtists !== false) {
     seedArtistsFromCsv(db, options.seedArtistsOptions || {});
   }
+  // Fix bios that still embed "Read more: <url>" from the first seed.
+  if (options.repairReadMore !== false) {
+    repairArtistReadMoreLinks(db);
+  }
   return db;
 }
 
@@ -158,5 +167,6 @@ module.exports = {
   resolveDbPath,
   bootstrapAdmin,
   seedArtistsFromCsv,
+  repairArtistReadMoreLinks,
   BCRYPT_ROUNDS,
 };

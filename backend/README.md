@@ -24,7 +24,7 @@ Node/Express API and admin UI for Murallery. The marketing site stays static on 
 | `users` | Admin accounts (`email`, optional `password_hash`, optional `google_id`) |
 | `waitlist_emails` | Waitlist (`email`, `source`, `notes`, `created_at`) |
 | `blog_posts` | Posts (`slug`, `title`, `body`, `body_format` markdown\|html, `published`, dates) |
-| `artists` | Artist profiles (`slug`, `name`, `picture_url`, `origin`, `based_in`, `status`, `short_bio`, `instagram`, `website`, optional `external_id`, `notes`) |
+| `artists` | Artist profiles (`slug`, `name`, `picture_url`, `origin`, `based_in`, `status`, `short_bio`, `instagram`, `website`, `read_more`, optional `external_id`, `notes`) |
 | `works` | Mural/work pins (`artist_id`, optional `name`, `country`, `city`, `lat`, `lng`) |
 
 Sessions are stored in a separate `sessions.sqlite` next to the app DB. Uploaded artist pictures live under `data/uploads/artists/` (or next to `SQLITE_PATH`) and are served at `/uploads/...`.
@@ -57,9 +57,11 @@ On boot, if the `artists` table is **empty**, the server seeds from [`data/artis
 | --- | --- |
 | Artist | `name` (+ `slug` via slugify) |
 | Origin / Based in / Status / Instagram / Website | same fields |
-| Known for + Notes + Read more | `short_bio` (combined; no invented facts) |
+| Known for | `short_bio` (public Short Bio only — no invented facts) |
+| Website | `website` (if blank, Read more URL is used) |
+| Read more | `read_more` when Website also exists; else promoted into `website` |
 | Artist ID | `external_id` (e.g. `A03`) |
-| Collection + Handle check | `notes` (admin metadata; not shown on public pages) |
+| Notes + Collection + Handle check | `notes` (admin metadata; not shown on public pages) |
 | Works listed | ignored (count only — import real works via Admin CSV when coords exist) |
 | Picture | left empty |
 
