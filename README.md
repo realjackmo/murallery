@@ -23,9 +23,9 @@ Landing page copy, layout, and styles live in `index.html` (inline `<style>` + `
 - Sample article: `blog/eduardo-kobra/index.html` → https://murallery.com/blog/eduardo-kobra/
 - Wikimedia Commons photos for the Kobra piece live under `blog/eduardo-kobra/images/` with on-page credits.
 
-## Admin link (static Pages)
+## Admin (static Pages placeholder)
 
-Header **Admin** links to `/admin/` on all main pages. That path is a static placeholder on GitHub Pages:
+Static placeholder only (no header/nav links on the public site):
 
 - `admin/index.html` → https://murallery.com/admin/
 - If `window.ADMIN_BASE` is set in `admin/config.js`, the page redirects to `{ADMIN_BASE}/login`
