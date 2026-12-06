@@ -10,7 +10,7 @@
     "db:init": "node src/db.js"
   },
   "engines": {
-    "node": ">=20"
+    "node": "22.22.0"
   },
   "dependencies": {
     "bcrypt": "^5.1.1",

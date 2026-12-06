@@ -1,11 +1,9 @@
 /**
  * Production admin backend base URL (no trailing slash).
  *
- * Matches the Render Blueprint service name in /render.yaml
- * (`murallery-admin` → https://murallery-admin.onrender.com).
+ * Live Render service: https://murallery-j0sv.onrender.com
  * Override at runtime if needed: window.ADMIN_BASE = "https://…";
- * After Jack deploys, confirm the live .onrender.com URL and update
- * this value if the service was renamed.
+ * Jack: keep Render env BASE_URL in sync with this origin, then redeploy once.
  */
 window.ADMIN_BASE =
-  window.ADMIN_BASE || "https://murallery-admin.onrender.com";
+  window.ADMIN_BASE || "https://murallery-j0sv.onrender.com";

@@ -30,7 +30,7 @@ Landing page copy, layout, and styles live in `index.html` (inline `<style>` + `
 Static placeholder only (no header/nav links on the public site):
 
 - `admin/index.html` → https://murallery.com/admin/
-- `admin/config.js` sets `window.ADMIN_BASE` to the Render URL (`https://murallery-admin.onrender.com`); the page redirects to `{ADMIN_BASE}/login`
+- `admin/config.js` sets `window.ADMIN_BASE` to the live Render URL (`https://murallery-j0sv.onrender.com`); the page redirects to `{ADMIN_BASE}/login`
 - Override or clear `ADMIN_BASE` for local-only work (fallback `http://localhost:3000/login`)
 
 The Express app itself lives under `backend/` (Render), not Pages.

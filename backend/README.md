@@ -96,13 +96,13 @@ Repo-root [`render.yaml`](../render.yaml) defines a Blueprint for a free Node we
 | Setting | Value |
 | --- | --- |
 | Service name | `murallery-admin` |
-| Runtime | Node |
+| Runtime | Node **`22.22.0`** (`NODE_VERSION` + `engines.node`) |
 | Plan | `free` |
 | Root directory | `backend` |
 | Build | `npm install` |
 | Start | `npm start` |
 | Health check | `GET /health` |
-| Expected URL | `https://murallery-admin.onrender.com` |
+| Live URL | `https://murallery-j0sv.onrender.com` |
 
 ### SQLite on free tier (ephemeral)
 
@@ -112,33 +112,41 @@ Free Render instances have **no persistent disk**. The Blueprint sets `SQLITE_PA
 
 Free web services also **spin down after ~15 minutes idle** and cold-start on the next request.
 
+### Render environment checklist
+
+Set these on the service (Blueprint fills non-secret defaults; secrets are Dashboard-only — never commit them):
+
+| Variable | Required | Source / example |
+| --- | --- | --- |
+| `NODE_VERSION` | Yes | Blueprint: `22.22.0` (also pin in Dashboard if Blueprint did not apply) |
+| `NODE_ENV` | Yes | Blueprint: `production` |
+| `SQLITE_PATH` | Yes | Blueprint: `/tmp/murallery.sqlite` |
+| `BASE_URL` | Yes | **Must be** `https://murallery-j0sv.onrender.com` in Render Dashboard (then redeploy once) |
+| `SESSION_SECRET` | Yes | Dashboard — long random string (prod refuses the weak default) |
+| `ADMIN_EMAIL` | Yes | Dashboard — bootstrap admin email (first boot only) |
+| `ADMIN_PASSWORD` | Yes | Dashboard — strong bootstrap password |
+| `GOOGLE_CLIENT_ID` | No | Dashboard — OAuth web client |
+| `GOOGLE_CLIENT_SECRET` | No | Dashboard — OAuth secret; redirect `{BASE_URL}/auth/google/callback` |
+| `PORT` | Auto | Set by Render — do not override |
+
+After a failed deploy: open **Logs**, confirm `Using Node version 22.22.0` (not `(default)` / Node 24), then **Manual Deploy → Deploy latest commit**.
+
 ### Jack checklist (you must do this — agents cannot create your Render account)
 
 1. Create a [Render](https://render.com) account and connect the **GitHub** repo `realjackmo/murallery`.
-2. **New → Blueprint** (or Web Service) pointing at this repo / `render.yaml`. Confirm root dir `backend`, build `npm install`, start `npm start`, plan **Free**.
-3. When prompted, set environment variables (never commit these):
-
-   | Variable | Notes |
-   | --- | --- |
-   | `SESSION_SECRET` | Long random string (required in production) |
-   | `ADMIN_EMAIL` | Bootstrap admin email (first boot only) |
-   | `ADMIN_PASSWORD` | Strong bootstrap password |
-   | `BASE_URL` | `https://murallery-admin.onrender.com` (or your actual `.onrender.com` URL) |
-   | `SQLITE_PATH` | `/tmp/murallery.sqlite` (already in Blueprint) |
-   | `NODE_ENV` | `production` (already in Blueprint) |
-   | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Optional; redirect `{BASE_URL}/auth/google/callback` |
-
+2. **New → Blueprint** (or Web Service) pointing at this repo / `render.yaml`. Confirm root dir `backend`, build `npm install`, start `npm start`, plan **Free**, Node **22.22.0**.
+3. Fill the **Render environment checklist** above (`SESSION_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` at minimum).
 4. Click **Deploy**. Wait for a green deploy; open `https://<your-service>.onrender.com/health`.
 5. Sign in at `/login` with `ADMIN_EMAIL` / `ADMIN_PASSWORD`. Change the password after first login.
-6. If the live URL differs from `murallery-admin.onrender.com`, update `admin/config.js` `ADMIN_BASE` on Pages and set `BASE_URL` + Google redirect URIs to match.
+6. Confirm Dashboard `BASE_URL=https://murallery-j0sv.onrender.com` matches `admin/config.js`, then **Manual Deploy** once so OAuth/cookies use the right origin.
 7. Optional Google: authorized origin = `BASE_URL`; redirect = `{BASE_URL}/auth/google/callback`.
 
-### After you have the live URL
+### Live URL (Pages → Render)
 
-Static Pages `admin/config.js` should set:
+Static Pages `admin/config.js` sets:
 
 ```js
-window.ADMIN_BASE = "https://murallery-admin.onrender.com"; // or your real URL
+window.ADMIN_BASE = "https://murallery-j0sv.onrender.com";
 ```
 
 Then https://murallery.com/admin/ redirects to `{ADMIN_BASE}/login`.
