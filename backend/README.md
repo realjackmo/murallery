@@ -5,9 +5,10 @@ Node/Express API and admin UI for Murallery. The marketing site stays static on 
 ## What it does
 
 - **Login** at `/login` — email/password and optional Google OAuth
-- **Admin** at `/admin` (session-protected) — waitlist CRUD + blog post CRUD
+- **Admin** at `/admin` (session-protected) — waitlist CRUD + blog post CRUD + artists/works CRUD
 - **Public waitlist signup** — `POST /api/waitlist` with `{ "email": "..." }` (for when the home form points here)
 - **Public blog JSON** — `GET /api/blog/public` and `GET /api/blog/public/:slug` (for eventual static export)
+- **Public artists** — HTML at `/artists` and `/artists/:slug`; JSON at `/api/artists/public` and `/api/artists/public/:slug`
 
 ## Stack
 
@@ -23,8 +24,30 @@ Node/Express API and admin UI for Murallery. The marketing site stays static on 
 | `users` | Admin accounts (`email`, optional `password_hash`, optional `google_id`) |
 | `waitlist_emails` | Waitlist (`email`, `source`, `notes`, `created_at`) |
 | `blog_posts` | Posts (`slug`, `title`, `body`, `body_format` markdown\|html, `published`, dates) |
+| `artists` | Artist profiles (`slug`, `name`, `picture_url`, `origin`, `based_in`, `status`, `short_bio`, `instagram`, `website`) |
+| `works` | Mural/work pins (`artist_id`, optional `name`, `country`, `city`, `lat`, `lng`) |
 
-Sessions are stored in a separate `sessions.sqlite` next to the app DB.
+Sessions are stored in a separate `sessions.sqlite` next to the app DB. Uploaded artist pictures live under `data/uploads/artists/` (or next to `SQLITE_PATH`) and are served at `/uploads/...`.
+
+## Artists works CSV import
+
+In Admin → Artists → open an artist → **Import works CSV**. Prefer UTF-8 CSV with a header row:
+
+```csv
+name,country,city,lat,lng
+Sunset Wall,Brazil,São Paulo,-23.5505,-46.6333
+,France,Paris,48.8566,2.3522
+```
+
+| Column | Required | Notes |
+| --- | --- | --- |
+| `name` | no | Work title; blank allowed |
+| `country` | yes | Country name |
+| `city` | yes | City name |
+| `lat` | yes | Latitude (−90…90) |
+| `lng` | yes | Longitude (−180…180) |
+
+Header names are case-insensitive. Invalid rows abort the import (nothing is written). Coords are stored for future Google Map pins.
 
 ## Quick start
 
@@ -40,6 +63,7 @@ Open:
 
 - http://localhost:3000/login
 - http://localhost:3000/admin (after sign-in)
+- http://localhost:3000/artists
 - http://localhost:3000/health
 
 On first boot with no users, the process creates an admin from `ADMIN_EMAIL` / `ADMIN_PASSWORD`.

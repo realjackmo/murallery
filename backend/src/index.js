@@ -16,6 +16,9 @@ const { requireAdmin } = require('./middleware/requireAuth');
 const { createAuthRouter } = require('./routes/auth');
 const { createWaitlistRouter } = require('./routes/waitlist');
 const { createBlogRouter } = require('./routes/blog');
+const { createArtistsRouter } = require('./routes/artists');
+const { createPublicArtistsRouter } = require('./routes/publicArtists');
+const { resolveUploadsDir } = require('./lib/uploads');
 
 const PORT = Number(process.env.PORT) || 3000;
 const isProd = process.env.NODE_ENV === 'production';
@@ -45,7 +48,7 @@ app.use(
         "script-src": ["'self'"],
         "style-src": ["'self'", 'https://fonts.googleapis.com', "'unsafe-inline'"],
         "font-src": ["'self'", 'https://fonts.gstatic.com'],
-        "img-src": ["'self'", 'data:'],
+        "img-src": ["'self'", 'data:', 'https:', 'http:'],
         "connect-src": ["'self'"],
         "frame-ancestors": ["'none'"],
       },
@@ -93,6 +96,8 @@ app.get('/health', (req, res) => {
 app.use('/auth', createAuthRouter());
 app.use('/api/waitlist', createWaitlistRouter(db));
 app.use('/api/blog', createBlogRouter(db));
+app.use('/api/artists', createArtistsRouter(db));
+app.use('/artists', createPublicArtistsRouter(db));
 
 app.get('/login', (req, res) => {
   if (req.isAuthenticated && req.isAuthenticated()) {
@@ -112,6 +117,8 @@ app.get('/', (req, res) => {
   res.redirect('/login');
 });
 
+const uploadsDir = resolveUploadsDir();
+app.use('/uploads', express.static(uploadsDir, { maxAge: isProd ? '1d' : 0 }));
 app.use(express.static(publicDir, { index: false, maxAge: isProd ? '1h' : 0 }));
 
 app.use((err, req, res, _next) => {

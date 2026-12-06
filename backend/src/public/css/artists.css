@@ -1,0 +1,260 @@
+:root {
+  --pink: #FF8EC2;
+  --ink: #16161A;
+  --concrete: #F5F2EC;
+  --stone: #5A5650;
+  --muted-light: #CFCAC1;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100svh;
+  font-family: Inter, system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--pink);
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: inherit;
+}
+
+.wrap {
+  width: min(960px, 100%);
+  margin-inline: auto;
+  padding-inline: clamp(20px, 5vw, 48px);
+}
+
+.site-header {
+  padding-block: 20px;
+}
+
+.site-header .wrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+}
+
+.brand svg {
+  width: 26px;
+  height: auto;
+}
+
+.brand span {
+  font-family: Unbounded, sans-serif;
+  font-weight: 800;
+  font-size: 20px;
+  letter-spacing: -0.03em;
+}
+
+.nav a {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-decoration: none;
+  border-bottom: 2px solid var(--ink);
+}
+
+.artists-main {
+  padding-block: 12px 64px;
+}
+
+.page-hero h1,
+.artist-page h1 {
+  margin: 0 0 8px;
+  font-family: Unbounded, sans-serif;
+  font-weight: 800;
+  font-size: clamp(34px, 6vw, 52px);
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.page-hero p,
+.lede {
+  margin: 0 0 28px;
+  max-width: 42rem;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.crumb {
+  margin: 0 0 18px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.crumb a {
+  text-decoration: none;
+  border-bottom: 1.5px solid var(--ink);
+}
+
+.artist-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.artist-row {
+  display: grid;
+  grid-template-columns: 72px 1fr;
+  gap: 16px;
+  align-items: center;
+  text-decoration: none;
+  background: var(--concrete);
+  border: 2px solid var(--ink);
+  padding: 14px;
+}
+
+.artist-row:hover {
+  background: #fff;
+}
+
+.thumb {
+  width: 72px;
+  height: 72px;
+  object-fit: cover;
+  border: 2px solid var(--ink);
+  background: #fff;
+}
+
+.thumb-empty {
+  background: repeating-linear-gradient(
+    -45deg,
+    #fff,
+    #fff 6px,
+    var(--muted-light) 6px,
+    var(--muted-light) 12px
+  );
+}
+
+.artist-name {
+  display: block;
+  font-family: Unbounded, sans-serif;
+  font-weight: 700;
+  font-size: 18px;
+  letter-spacing: -0.02em;
+}
+
+.artist-meta,
+.muted {
+  display: block;
+  color: var(--stone);
+  font-size: 13px;
+  margin-top: 4px;
+}
+
+.artist-page {
+  background: var(--concrete);
+  border: 2px solid var(--ink);
+  padding: clamp(20px, 3vw, 32px);
+}
+
+.artist-head {
+  display: grid;
+  grid-template-columns: minmax(0, 220px) 1fr;
+  gap: 24px;
+  margin-bottom: 32px;
+}
+
+.portrait {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border: 2px solid var(--ink);
+  background: #fff;
+}
+
+.bio {
+  margin: 0 0 16px;
+  font-size: 16px;
+  line-height: 1.55;
+  max-width: 40rem;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 14px;
+  margin: 0 0 14px;
+  font-size: 14px;
+}
+
+.facts dt {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--stone);
+}
+
+.facts dd {
+  margin: 0;
+}
+
+.links a {
+  font-weight: 600;
+}
+
+.works-section h2 {
+  margin: 0 0 6px;
+  font-family: Unbounded, sans-serif;
+  font-size: 22px;
+  letter-spacing: -0.02em;
+}
+
+.works-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.work-item {
+  display: grid;
+  gap: 4px;
+  padding: 12px 0;
+  border-top: 1px solid var(--muted-light);
+}
+
+.work-item:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.coords {
+  font-variant-numeric: tabular-nums;
+}
+
+.empty {
+  color: var(--stone);
+}
+
+@media (max-width: 700px) {
+  .artist-head {
+    grid-template-columns: 1fr;
+  }
+
+  .portrait {
+    max-width: 220px;
+  }
+}

@@ -58,8 +58,38 @@ function migrate(db) {
       updated_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
 
+    CREATE TABLE IF NOT EXISTS artists (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      slug TEXT NOT NULL UNIQUE,
+      name TEXT NOT NULL,
+      picture_url TEXT,
+      origin TEXT,
+      based_in TEXT,
+      status TEXT NOT NULL DEFAULT 'Active'
+        CHECK (status IN ('Active', 'Deceased', 'Retired')),
+      short_bio TEXT NOT NULL DEFAULT '',
+      instagram TEXT,
+      website TEXT,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS works (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      artist_id INTEGER NOT NULL REFERENCES artists(id) ON DELETE CASCADE,
+      name TEXT,
+      country TEXT,
+      city TEXT,
+      lat REAL,
+      lng REAL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
     CREATE INDEX IF NOT EXISTS idx_waitlist_created ON waitlist_emails(created_at DESC);
     CREATE INDEX IF NOT EXISTS idx_blog_published ON blog_posts(published, published_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_artists_name ON artists(name COLLATE NOCASE);
+    CREATE INDEX IF NOT EXISTS idx_works_artist ON works(artist_id);
   `);
 }
 
