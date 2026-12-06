@@ -1,7 +1,8 @@
 (() => {
-  const CARD_SELECTOR = '.artist-card'; // matches <li class="artist-card"> on /artists
+  const CARD_SELECTOR = '.artist-card';
   const input = document.getElementById('artist-search');
   if (!input) return;
+
   const box = input.closest('.m-search');
   const clear = box.querySelector('.m-search__clear');
   const count = document.getElementById('artist-search-count');
