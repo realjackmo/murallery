@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Murallery · Admin login</title>
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#FF8EC2">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Unbounded:wght@600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="/login" aria-label="Murallery admin">
+        <svg viewBox="0 0 100 110" aria-hidden="true">
+          <path d="M50 6C29 6 14 21 14 41c0 24 36 55 36 55s36-31 36-55C86 21 71 6 50 6Z" fill="#16161A"/>
+          <path d="M34 54V30l16 15 16-15v24" fill="none" stroke="#FF8EC2" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>Murallery</span>
+      </a>
+      <div class="header-meta">Admin</div>
+    </div>
+  </header>
+
+  <main class="login-main">
+    <div class="wrap">
+      <div class="login-card">
+        <h1>Sign in</h1>
+        <p class="lede">Manage the waitlist and journal posts for Murallery.</p>
+
+        <div id="alert" class="alert alert-error hidden" role="alert"></div>
+
+        <form id="login-form" novalidate>
+          <div class="field">
+            <label for="email">Email</label>
+            <input id="email" name="email" type="email" autocomplete="username" required>
+          </div>
+          <div class="field">
+            <label for="password">Password</label>
+            <input id="password" name="password" type="password" autocomplete="current-password" required>
+          </div>
+          <button class="btn btn-block" type="submit">Sign in</button>
+        </form>
+
+        <div id="google-block" class="hidden">
+          <div class="divider">or</div>
+          <a class="btn btn-secondary btn-block" href="/auth/google">Continue with Google</a>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="/js/login.js"></script>
+</body>
+</html>
