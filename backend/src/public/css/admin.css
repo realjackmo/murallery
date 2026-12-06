@@ -563,6 +563,29 @@ table.data .muted {
   gap: 14px;
 }
 
+.artists-admin-search {
+  margin: 0 0 14px;
+}
+
+.artists-admin-search input {
+  width: min(360px, 100%);
+  border: 2px solid var(--ink);
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  padding: 10px 12px;
+}
+
+.artists-admin-search input:focus {
+  outline: 3px solid rgba(22, 22, 26, 0.15);
+  outline-offset: 2px;
+}
+
+#artists-body tr[hidden] {
+  display: none;
+}
+
 .artist-detail-head {
   display: flex;
   align-items: flex-start;

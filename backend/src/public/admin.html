@@ -110,6 +110,10 @@
             </div>
           </div>
           <div id="artists-alert" class="alert hidden" role="status"></div>
+          <div class="artists-admin-search">
+            <label class="sr-only" for="artists-list-search">Search artists by name</label>
+            <input id="artists-list-search" type="search" placeholder="Search artists by name" autocomplete="off" spellcheck="false">
+          </div>
           <div class="table-wrap">
             <table class="data" id="artists-table">
               <thead>
@@ -125,6 +129,7 @@
               <tbody id="artists-body"></tbody>
             </table>
             <div id="artists-empty" class="empty hidden">No artists yet.</div>
+            <div id="artists-search-empty" class="empty hidden">No artists match that name.</div>
           </div>
         </div>
 

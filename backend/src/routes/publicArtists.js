@@ -10,7 +10,10 @@ function escapeHtml(value) {
     .replace(/"/g, '&quot;');
 }
 
-function layout({ title, body, description }) {
+function layout({ title, body, description, scripts }) {
+  const scriptTags = (scripts || [])
+    .map((src) => `<script src="${escapeHtml(src)}" defer></script>`)
+    .join('\n  ');
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -45,6 +48,7 @@ function layout({ title, body, description }) {
       ${body}
     </div>
   </main>
+  ${scriptTags}
 </body>
 </html>`;
 }
@@ -63,13 +67,13 @@ function createPublicArtistsRouter(db) {
       .all();
 
     const list = artists.length
-      ? `<ul class="artist-list">${artists
+      ? `<ul class="artist-list" id="artists-list">${artists
           .map((artist) => {
             const meta = [artist.origin, artist.based_in].filter(Boolean).join(' · ');
             const pic = artist.picture_url
               ? `<img class="thumb" src="${escapeHtml(artist.picture_url)}" alt="" loading="lazy">`
               : `<div class="thumb thumb-empty" aria-hidden="true"></div>`;
-            return `<li>
+            return `<li data-artist-name="${escapeHtml(artist.name)}">
               <a class="artist-row" href="/artists/${escapeHtml(artist.slug)}">
                 ${pic}
                 <span class="artist-copy">
@@ -84,14 +88,23 @@ function createPublicArtistsRouter(db) {
               </a>
             </li>`;
           })
-          .join('')}</ul>`
+          .join('')}</ul>
+         <p id="artists-search-empty" class="empty hidden" hidden>No artists match that name.</p>`
       : `<p class="empty">No artists yet.</p>`;
+
+    const search = artists.length
+      ? `<div class="artists-search">
+          <label class="sr-only" for="artists-search">Search artists by name</label>
+          <input id="artists-search" type="search" placeholder="Search artists by name" autocomplete="off" spellcheck="false">
+        </div>`
+      : '';
 
     const body = `
       <div class="page-hero">
         <h1>Artists</h1>
         <p>Street artists and mural works. Coordinates are ready for map pins later.</p>
       </div>
+      ${search}
       ${list}`;
 
     res.type('html').send(
@@ -99,6 +112,7 @@ function createPublicArtistsRouter(db) {
         title: 'Artists',
         description: 'Murallery artists and mural works.',
         body,
+        scripts: artists.length ? ['/js/artists-search.js'] : [],
       })
     );
   });

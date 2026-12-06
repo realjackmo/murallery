@@ -24,6 +24,8 @@
 
   const artistsBody = document.getElementById('artists-body');
   const artistsEmpty = document.getElementById('artists-empty');
+  const artistsSearchEmpty = document.getElementById('artists-search-empty');
+  const artistsListSearch = document.getElementById('artists-list-search');
   const artistsAlert = document.getElementById('artists-alert');
   const artistsListView = document.getElementById('artists-list-view');
   const artistsDetailView = document.getElementById('artists-detail-view');
@@ -269,16 +271,36 @@
     artistsDetailView.hidden = false;
   }
 
+  function filterArtistsList() {
+    const query = (artistsListSearch && artistsListSearch.value.trim().toLowerCase()) || '';
+    const rows = Array.from(artistsBody.querySelectorAll('tr'));
+    let visible = 0;
+    for (const row of rows) {
+      const name = (row.getAttribute('data-artist-name') || '').toLowerCase();
+      const match = !query || name.includes(query);
+      row.hidden = !match;
+      if (match) visible += 1;
+    }
+    const hasRows = rows.length > 0;
+    artistsEmpty.classList.toggle('hidden', hasRows);
+    if (artistsSearchEmpty) {
+      artistsSearchEmpty.classList.toggle('hidden', !hasRows || visible > 0 || !query);
+    }
+  }
+
   async function loadArtists() {
     const data = await api('/api/artists');
     artistsBody.innerHTML = '';
     if (!data.items.length) {
       artistsEmpty.classList.remove('hidden');
+      if (artistsSearchEmpty) artistsSearchEmpty.classList.add('hidden');
+      filterArtistsList();
       return;
     }
     artistsEmpty.classList.add('hidden');
     for (const item of data.items) {
       const tr = document.createElement('tr');
+      tr.setAttribute('data-artist-name', item.name || '');
       tr.innerHTML = `
         <td>${escapeHtml(item.name)}</td>
         <td class="muted">${escapeHtml(item.origin || '—')}</td>
@@ -291,6 +313,7 @@
         </div></td>`;
       artistsBody.appendChild(tr);
     }
+    filterArtistsList();
   }
 
   function openWaitlistEditor(item) {
@@ -333,6 +356,12 @@
 
   document.getElementById('add-waitlist-btn').addEventListener('click', () => openWaitlistEditor(null));
   document.getElementById('add-post-btn').addEventListener('click', () => openBlogEditor(null));
+
+  if (artistsListSearch) {
+    artistsListSearch.addEventListener('input', filterArtistsList);
+    artistsListSearch.addEventListener('search', filterArtistsList);
+  }
+
   function resetArtistCreateForm() {
     artistCreateForm.reset();
     document.getElementById('create-artist-status').value = 'Active';
