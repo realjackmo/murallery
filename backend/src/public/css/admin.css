@@ -501,8 +501,74 @@ table.data .muted {
   gap: 14px;
 }
 
+.grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+}
+
+.artist-detail-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+
+.artist-picture-preview {
+  width: 120px;
+  height: 120px;
+  object-fit: cover;
+  border: 2px solid var(--ink);
+  background: #fff;
+  margin-bottom: 12px;
+}
+
+.artist-picture-preview.empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--stone);
+  font-size: 12px;
+  padding: 8px;
+  text-align: center;
+}
+
+.subpanel {
+  margin-top: 28px;
+  padding-top: 22px;
+  border-top: 1px solid var(--muted-light);
+}
+
+.subpanel h3 {
+  margin: 0 0 6px;
+  font-family: Unbounded, sans-serif;
+  font-weight: 700;
+  font-size: 18px;
+  letter-spacing: -0.02em;
+}
+
+.subpanel > p {
+  margin: 0 0 16px;
+  color: var(--stone);
+  font-size: 14px;
+}
+
+.hint {
+  margin: 0 0 12px;
+  color: var(--stone);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.hint code {
+  font-size: 12px;
+}
+
 @media (max-width: 640px) {
-  .grid-2 {
+  .grid-2,
+  .grid-3 {
     grid-template-columns: 1fr;
   }
 

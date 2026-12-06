@@ -33,12 +33,13 @@
     <div class="wrap">
       <div class="admin-hero">
         <h1>Admin</h1>
-        <p>Waitlist emails and journal posts. Static Pages site stays on murallery.com; this app runs separately.</p>
+        <p>Waitlist, journal posts, and artists/works. Static Pages site stays on murallery.com; this app runs separately.</p>
       </div>
 
       <div class="tabs" role="tablist" aria-label="Admin sections">
         <button class="tab" role="tab" id="tab-waitlist" aria-selected="true" aria-controls="panel-waitlist" type="button">Waitlist</button>
         <button class="tab" role="tab" id="tab-blog" aria-selected="false" aria-controls="panel-blog" type="button">Blog</button>
+        <button class="tab" role="tab" id="tab-artists" aria-selected="false" aria-controls="panel-artists" type="button">Artists</button>
       </div>
 
       <section class="panel" id="panel-waitlist" role="tabpanel" aria-labelledby="tab-waitlist">
@@ -94,6 +95,158 @@
             <tbody id="blog-body"></tbody>
           </table>
           <div id="blog-empty" class="empty hidden">No posts yet.</div>
+        </div>
+      </section>
+
+      <section class="panel hidden" id="panel-artists" role="tabpanel" aria-labelledby="tab-artists" hidden>
+        <div id="artists-list-view">
+          <div class="panel-head">
+            <div>
+              <h2>Artists</h2>
+              <p>Manage artists and mural works. Public pages at <code>/artists</code>.</p>
+            </div>
+            <div class="toolbar">
+              <button class="btn" type="button" id="add-artist-btn">New artist</button>
+            </div>
+          </div>
+          <div id="artists-alert" class="alert hidden" role="status"></div>
+          <div class="table-wrap">
+            <table class="data" id="artists-table">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Origin</th>
+                  <th>Based in</th>
+                  <th>Status</th>
+                  <th>Works</th>
+                  <th><span class="sr-only">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody id="artists-body"></tbody>
+            </table>
+            <div id="artists-empty" class="empty hidden">No artists yet.</div>
+          </div>
+        </div>
+
+        <div id="artists-detail-view" class="hidden" hidden>
+          <div class="artist-detail-head">
+            <div>
+              <button class="btn btn-secondary" type="button" id="artists-back-btn">← All artists</button>
+              <h2 id="artist-detail-title" style="margin-top:16px">Artist</h2>
+              <p>Edit profile, picture, and works. Public URL: <a id="artist-public-link" href="/artists" target="_blank" rel="noopener">/artists</a></p>
+            </div>
+            <div class="toolbar">
+              <button class="btn btn-danger" type="button" id="delete-artist-btn">Delete artist</button>
+            </div>
+          </div>
+          <div id="artist-detail-alert" class="alert hidden" role="status"></div>
+
+          <form id="artist-form">
+            <input type="hidden" id="artist-id" value="">
+            <div class="field">
+              <label for="artist-name">Name</label>
+              <input id="artist-name" type="text" required>
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label for="artist-slug">Slug</label>
+                <input id="artist-slug" type="text" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" placeholder="artist-slug">
+              </div>
+              <div class="field">
+                <label for="artist-status">Status</label>
+                <select id="artist-status">
+                  <option value="Active">Active</option>
+                  <option value="Deceased">Deceased</option>
+                  <option value="Retired">Retired</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label for="artist-origin">Origin</label>
+                <input id="artist-origin" type="text">
+              </div>
+              <div class="field">
+                <label for="artist-based-in">Based in</label>
+                <input id="artist-based-in" type="text">
+              </div>
+            </div>
+            <div class="field">
+              <label for="artist-bio">Short bio</label>
+              <textarea id="artist-bio" spellcheck="true"></textarea>
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label for="artist-instagram">Instagram</label>
+                <input id="artist-instagram" type="text" placeholder="@handle or URL">
+              </div>
+              <div class="field">
+                <label for="artist-website">Website</label>
+                <input id="artist-website" type="text" placeholder="https://…">
+              </div>
+            </div>
+            <div class="field">
+              <label for="artist-picture-url">Picture URL</label>
+              <input id="artist-picture-url" type="url" placeholder="https://… or leave blank and upload">
+            </div>
+            <div class="modal-actions">
+              <button class="btn" type="submit">Save artist</button>
+            </div>
+          </form>
+
+          <div class="subpanel">
+            <h3>Picture upload</h3>
+            <p>Optional file upload (JPEG, PNG, WebP, GIF). Overrides picture URL.</p>
+            <img id="artist-picture-preview" class="artist-picture-preview hidden" alt="Artist picture preview">
+            <div id="artist-picture-placeholder" class="artist-picture-preview empty">No picture</div>
+            <form id="artist-picture-form">
+              <div class="field">
+                <label for="artist-picture-file">Upload picture</label>
+                <input id="artist-picture-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif">
+              </div>
+              <button class="btn btn-secondary" type="submit">Upload</button>
+            </form>
+          </div>
+
+          <div class="subpanel">
+            <div class="panel-head" style="margin-bottom:12px">
+              <div>
+                <h3>Works</h3>
+                <p>Locations with lat/lng for future map pins.</p>
+              </div>
+              <div class="toolbar">
+                <button class="btn" type="button" id="add-work-btn">Add work</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data" id="works-table">
+                <thead>
+                  <tr>
+                    <th>Name</th>
+                    <th>Country</th>
+                    <th>City</th>
+                    <th>Lat</th>
+                    <th>Lng</th>
+                    <th><span class="sr-only">Actions</span></th>
+                  </tr>
+                </thead>
+                <tbody id="works-body"></tbody>
+              </table>
+              <div id="works-empty" class="empty hidden">No works yet.</div>
+            </div>
+          </div>
+
+          <div class="subpanel">
+            <h3>Import works CSV</h3>
+            <p class="hint">Header row required: <code>name,country,city,lat,lng</code> — <code>name</code> optional; <code>country</code>, <code>city</code>, <code>lat</code>, <code>lng</code> required. UTF-8 CSV.</p>
+            <form id="works-import-form">
+              <div class="field">
+                <label for="works-csv-file">CSV file</label>
+                <input id="works-csv-file" type="file" accept=".csv,text/csv,text/plain" required>
+              </div>
+              <button class="btn btn-secondary" type="submit">Import CSV</button>
+            </form>
+          </div>
         </div>
       </section>
     </div>
@@ -164,6 +317,63 @@
         <div class="modal-actions">
           <button class="btn" type="submit">Save</button>
           <button class="btn btn-secondary" type="button" data-close="blog-modal">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="artist-create-modal" class="modal-backdrop hidden" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="artist-create-title">
+      <h3 id="artist-create-title">New artist</h3>
+      <form id="artist-create-form">
+        <div class="field">
+          <label for="create-artist-name">Name</label>
+          <input id="create-artist-name" type="text" required>
+        </div>
+        <div class="field">
+          <label for="create-artist-slug">Slug</label>
+          <input id="create-artist-slug" type="text" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" placeholder="auto-from-name">
+        </div>
+        <div class="modal-actions">
+          <button class="btn" type="submit">Create</button>
+          <button class="btn btn-secondary" type="button" data-close="artist-create-modal">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="work-modal" class="modal-backdrop hidden" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="work-modal-title">
+      <h3 id="work-modal-title">Add work</h3>
+      <form id="work-form">
+        <input type="hidden" id="work-id" value="">
+        <div class="field">
+          <label for="work-name">Name (optional)</label>
+          <input id="work-name" type="text">
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="work-country">Country</label>
+            <input id="work-country" type="text" required>
+          </div>
+          <div class="field">
+            <label for="work-city">City</label>
+            <input id="work-city" type="text" required>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="work-lat">Latitude</label>
+            <input id="work-lat" type="number" step="any" min="-90" max="90" required>
+          </div>
+          <div class="field">
+            <label for="work-lng">Longitude</label>
+            <input id="work-lng" type="number" step="any" min="-180" max="180" required>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button class="btn" type="submit">Save</button>
+          <button class="btn btn-secondary" type="button" data-close="work-modal">Cancel</button>
         </div>
       </form>
     </div>

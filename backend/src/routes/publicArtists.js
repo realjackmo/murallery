@@ -1,0 +1,202 @@
+'use strict';
+
+const express = require('express');
+
+function escapeHtml(value) {
+  return String(value == null ? '' : value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function layout({ title, body, description }) {
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>${escapeHtml(title)} · Murallery</title>
+  <meta name="description" content="${escapeHtml(description || 'Street artists and mural works on Murallery.')}">
+  <meta name="theme-color" content="#FF8EC2">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Unbounded:wght@600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/artists.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="/artists" aria-label="Murallery artists">
+        <svg viewBox="0 0 100 110" aria-hidden="true">
+          <path d="M50 6C29 6 14 21 14 41c0 24 36 55 36 55s36-31 36-55C86 21 71 6 50 6Z" fill="#16161A"/>
+          <path d="M34 54V30l16 15 16-15v24" fill="none" stroke="#FF8EC2" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>Murallery</span>
+      </a>
+      <nav class="nav" aria-label="Artists">
+        <a href="/artists">Artists</a>
+      </nav>
+    </div>
+  </header>
+  <main class="artists-main">
+    <div class="wrap">
+      ${body}
+    </div>
+  </main>
+</body>
+</html>`;
+}
+
+function createPublicArtistsRouter(db) {
+  const router = express.Router();
+
+  router.get('/', (_req, res) => {
+    const artists = db
+      .prepare(
+        `SELECT id, slug, name, picture_url, origin, based_in, status,
+                (SELECT COUNT(*) FROM works w WHERE w.artist_id = artists.id) AS works_count
+         FROM artists
+         ORDER BY name COLLATE NOCASE ASC, id ASC`
+      )
+      .all();
+
+    const list = artists.length
+      ? `<ul class="artist-list">${artists
+          .map((artist) => {
+            const meta = [artist.origin, artist.based_in].filter(Boolean).join(' · ');
+            const pic = artist.picture_url
+              ? `<img class="thumb" src="${escapeHtml(artist.picture_url)}" alt="" loading="lazy">`
+              : `<div class="thumb thumb-empty" aria-hidden="true"></div>`;
+            return `<li>
+              <a class="artist-row" href="/artists/${escapeHtml(artist.slug)}">
+                ${pic}
+                <span class="artist-copy">
+                  <span class="artist-name">${escapeHtml(artist.name)}</span>
+                  <span class="artist-meta">${escapeHtml(meta || artist.status)}${
+                    meta ? ` · ${escapeHtml(artist.status)}` : ''
+                  }</span>
+                  <span class="artist-meta">${Number(artist.works_count) || 0} work${
+                    Number(artist.works_count) === 1 ? '' : 's'
+                  }</span>
+                </span>
+              </a>
+            </li>`;
+          })
+          .join('')}</ul>`
+      : `<p class="empty">No artists yet.</p>`;
+
+    const body = `
+      <div class="page-hero">
+        <h1>Artists</h1>
+        <p>Street artists and mural works. Coordinates are ready for map pins later.</p>
+      </div>
+      ${list}`;
+
+    res.type('html').send(
+      layout({
+        title: 'Artists',
+        description: 'Murallery artists and mural works.',
+        body,
+      })
+    );
+  });
+
+  router.get('/:slug', (req, res) => {
+    const artist = db
+      .prepare(
+        `SELECT id, slug, name, picture_url, origin, based_in, status, short_bio,
+                instagram, website
+         FROM artists WHERE slug = ?`
+      )
+      .get(String(req.params.slug || '').toLowerCase());
+
+    if (!artist) {
+      return res.status(404).type('html').send(
+        layout({
+          title: 'Not found',
+          body: `<div class="page-hero"><h1>Artist not found</h1><p><a href="/artists">Back to artists</a></p></div>`,
+        })
+      );
+    }
+
+    const works = db
+      .prepare(
+        `SELECT id, name, country, city, lat, lng
+         FROM works WHERE artist_id = ? ORDER BY id ASC`
+      )
+      .all(artist.id);
+
+    const picture = artist.picture_url
+      ? `<img class="portrait" src="${escapeHtml(artist.picture_url)}" alt="${escapeHtml(artist.name)}">`
+      : '';
+
+    const links = [];
+    if (artist.instagram) {
+      const href = artist.instagram.startsWith('http')
+        ? artist.instagram
+        : `https://instagram.com/${artist.instagram.replace(/^@/, '')}`;
+      links.push(`<a href="${escapeHtml(href)}" rel="noopener noreferrer">Instagram</a>`);
+    }
+    if (artist.website) {
+      const href = artist.website.startsWith('http')
+        ? artist.website
+        : `https://${artist.website}`;
+      links.push(`<a href="${escapeHtml(href)}" rel="noopener noreferrer">Website</a>`);
+    }
+
+    const facts = [
+      artist.origin ? `<dt>Origin</dt><dd>${escapeHtml(artist.origin)}</dd>` : '',
+      artist.based_in ? `<dt>Based in</dt><dd>${escapeHtml(artist.based_in)}</dd>` : '',
+      `<dt>Status</dt><dd>${escapeHtml(artist.status)}</dd>`,
+    ]
+      .filter(Boolean)
+      .join('');
+
+    const worksHtml = works.length
+      ? `<ul class="works-list">${works
+          .map((work) => {
+            const title = work.name || `${work.city}, ${work.country}`;
+            const place = [work.city, work.country].filter(Boolean).join(', ');
+            return `<li class="work-item" data-lat="${escapeHtml(work.lat)}" data-lng="${escapeHtml(work.lng)}">
+              <strong>${escapeHtml(title)}</strong>
+              <span class="muted">${escapeHtml(place)}</span>
+              <span class="coords muted">${escapeHtml(work.lat)}, ${escapeHtml(work.lng)}</span>
+            </li>`;
+          })
+          .join('')}</ul>`
+      : `<p class="empty">No works listed yet.</p>`;
+
+    const body = `
+      <p class="crumb"><a href="/artists">← Artists</a></p>
+      <article class="artist-page">
+        <div class="artist-head">
+          ${picture}
+          <div>
+            <h1>${escapeHtml(artist.name)}</h1>
+            ${artist.short_bio ? `<p class="bio">${escapeHtml(artist.short_bio)}</p>` : ''}
+            <dl class="facts">${facts}</dl>
+            ${links.length ? `<p class="links">${links.join(' · ')}</p>` : ''}
+          </div>
+        </div>
+        <section class="works-section">
+          <h2>Works</h2>
+          <p class="lede">Locations include lat/lng for future map pins.</p>
+          ${worksHtml}
+        </section>
+      </article>`;
+
+    res.type('html').send(
+      layout({
+        title: artist.name,
+        description: artist.short_bio || `${artist.name} on Murallery`,
+        body,
+      })
+    );
+  });
+
+  return router;
+}
+
+module.exports = { createPublicArtistsRouter };
