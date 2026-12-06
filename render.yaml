@@ -12,14 +12,17 @@ services:
     startCommand: npm start
     healthCheckPath: /health
     envVars:
+      # Pin exact Node — unbounded engines ranges resolve to latest and break native builds
+      - key: NODE_VERSION
+        value: "22.22.0"
       - key: NODE_ENV
         value: production
       # Writable on free tier; data is NOT durable across redeploys/restarts
       - key: SQLITE_PATH
         value: /tmp/murallery.sqlite
-      # Public URL of this service (update if you rename the service)
+      # Live hostname (Jack's service). Keep Dashboard BASE_URL in sync.
       - key: BASE_URL
-        value: https://murallery-admin.onrender.com
+        value: https://murallery-j0sv.onrender.com
       # Jack fills these in the Render Dashboard (do not commit secrets)
       - key: SESSION_SECRET
         sync: false
