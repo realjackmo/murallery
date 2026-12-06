@@ -1,0 +1,131 @@
+'use strict';
+
+const path = require('path');
+const express = require('express');
+const session = require('express-session');
+const SQLiteStore = require('connect-sqlite3')(session);
+const cookieParser = require('cookie-parser');
+const helmet = require('helmet');
+const passport = require('passport');
+
+require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
+
+const { createDb, resolveDbPath } = require('./db');
+const { configurePassport, googleOAuthEnabled } = require('./auth');
+const { requireAdmin } = require('./middleware/requireAuth');
+const { createAuthRouter } = require('./routes/auth');
+const { createWaitlistRouter } = require('./routes/waitlist');
+const { createBlogRouter } = require('./routes/blog');
+
+const PORT = Number(process.env.PORT) || 3000;
+const isProd = process.env.NODE_ENV === 'production';
+
+if (!process.env.SESSION_SECRET || process.env.SESSION_SECRET === 'change-me-to-a-long-random-string') {
+  if (isProd) {
+    console.error('[fatal] Set SESSION_SECRET to a strong random value before production use.');
+    process.exit(1);
+  }
+  console.warn('[warn] Using a weak SESSION_SECRET — set a real value in .env');
+}
+
+const db = createDb();
+configurePassport(db);
+
+const app = express();
+const publicDir = path.join(__dirname, 'public');
+
+app.set('trust proxy', 1);
+
+app.use(
+  helmet({
+    contentSecurityPolicy: {
+      useDefaults: true,
+      directives: {
+        "default-src": ["'self'"],
+        "script-src": ["'self'"],
+        "style-src": ["'self'", 'https://fonts.googleapis.com', "'unsafe-inline'"],
+        "font-src": ["'self'", 'https://fonts.gstatic.com'],
+        "img-src": ["'self'", 'data:'],
+        "connect-src": ["'self'"],
+        "frame-ancestors": ["'none'"],
+      },
+    },
+    crossOriginEmbedderPolicy: false,
+  })
+);
+
+app.use(express.json({ limit: '1mb' }));
+app.use(express.urlencoded({ extended: false }));
+app.use(cookieParser());
+
+const sessionStore = new SQLiteStore({
+  db: 'sessions.sqlite',
+  dir: path.dirname(resolveDbPath()),
+});
+
+app.use(
+  session({
+    store: sessionStore,
+    name: 'murallery.sid',
+    secret: process.env.SESSION_SECRET || 'dev-only-insecure-secret',
+    resave: false,
+    saveUninitialized: false,
+    cookie: {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: isProd,
+      maxAge: 1000 * 60 * 60 * 24 * 7, // 7 days
+    },
+  })
+);
+
+app.use(passport.initialize());
+app.use(passport.session());
+
+app.get('/health', (req, res) => {
+  res.json({
+    ok: true,
+    googleOAuth: googleOAuthEnabled(),
+    db: path.basename(resolveDbPath()),
+  });
+});
+
+app.use('/auth', createAuthRouter());
+app.use('/api/waitlist', createWaitlistRouter(db));
+app.use('/api/blog', createBlogRouter(db));
+
+app.get('/login', (req, res) => {
+  if (req.isAuthenticated && req.isAuthenticated()) {
+    return res.redirect('/admin');
+  }
+  res.sendFile(path.join(publicDir, 'login.html'));
+});
+
+app.get('/admin', requireAdmin, (req, res) => {
+  res.sendFile(path.join(publicDir, 'admin.html'));
+});
+
+app.get('/', (req, res) => {
+  if (req.isAuthenticated && req.isAuthenticated()) {
+    return res.redirect('/admin');
+  }
+  res.redirect('/login');
+});
+
+app.use(express.static(publicDir, { index: false, maxAge: isProd ? '1h' : 0 }));
+
+app.use((err, req, res, _next) => {
+  console.error(err);
+  const status = err.status || 500;
+  if (req.accepts('json') && !req.accepts('html')) {
+    return res.status(status).json({ error: err.message || 'Server error.' });
+  }
+  res.status(status).send(err.message || 'Server error.');
+});
+
+app.listen(PORT, () => {
+  console.log(`Murallery backend listening on http://localhost:${PORT}`);
+  console.log(`  SQLite: ${resolveDbPath()}`);
+  console.log(`  Google OAuth: ${googleOAuthEnabled() ? 'enabled' : 'disabled'}`);
+  console.log(`  Admin UI: http://localhost:${PORT}/admin`);
+});

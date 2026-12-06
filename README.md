@@ -2,6 +2,17 @@
 
 Static waitlist landing page for [murallery.com](https://murallery.com), served from this repo via **GitHub Pages**.
 
+## Backend (auth + admin)
+
+Node API and branded admin UI live in [`backend/`](./backend/). GitHub Pages cannot host it — run locally (or on any Node host). See [`backend/README.md`](./backend/README.md) for setup, env vars, Google OAuth, and waitlist/blog admin.
+
+```bash
+cd backend
+cp .env.example .env   # fill SESSION_SECRET, ADMIN_*, optional Google keys
+npm install
+npm run dev
+```
+
 ## Edit copy
 
 Landing page copy, layout, and styles live in `index.html` (inline `<style>` + `<script>`). Update the hero, “what it is” cards, or footer there.
