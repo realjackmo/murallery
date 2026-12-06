@@ -24,7 +24,7 @@ Node/Express API and admin UI for Murallery. The marketing site stays static on 
 | `users` | Admin accounts (`email`, optional `password_hash`, optional `google_id`) |
 | `waitlist_emails` | Waitlist (`email`, `source`, `notes`, `created_at`) |
 | `blog_posts` | Posts (`slug`, `title`, `body`, `body_format` markdown\|html, `published`, dates) |
-| `artists` | Artist profiles (`slug`, `name`, `picture_url`, `origin`, `based_in`, `status`, `short_bio`, `instagram`, `website`) |
+| `artists` | Artist profiles (`slug`, `name`, `picture_url`, `origin`, `based_in`, `status`, `short_bio`, `instagram`, `website`, optional `external_id`, `notes`) |
 | `works` | Mural/work pins (`artist_id`, optional `name`, `country`, `city`, `lat`, `lng`) |
 
 Sessions are stored in a separate `sessions.sqlite` next to the app DB. Uploaded artist pictures live under `data/uploads/artists/` (or next to `SQLITE_PATH`) and are served at `/uploads/...`.
@@ -47,7 +47,28 @@ Sunset Wall,Brazil,São Paulo,-23.5505,-46.6333
 | `lat` | yes | Latitude (−90…90) |
 | `lng` | yes | Longitude (−180…180) |
 
-Header names are case-insensitive. Invalid rows abort the import (nothing is written). Coords are stored for future Google Map pins.
+Header names are case-insensitive. Invalid rows abort the import (nothing is written). Coords are stored for future Google Map pins. Do not invent map pins without real lat/lng in a works CSV.
+
+## Artists sheet seed (bundled CSV)
+
+On boot, if the `artists` table is **empty**, the server seeds from [`data/artists.csv`](./data/artists.csv) (Jack’s Google Sheet export, A01–A81). This is intentional for Render free tier: ephemeral SQLite resets still recreate public `/artists` pages without pasting admin passwords.
+
+| Sheet column | DB field |
+| --- | --- |
+| Artist | `name` (+ `slug` via slugify) |
+| Origin / Based in / Status / Instagram / Website | same fields |
+| Known for + Notes + Read more | `short_bio` (combined; no invented facts) |
+| Artist ID | `external_id` (e.g. `A03`) |
+| Collection + Handle check | `notes` (admin metadata; not shown on public pages) |
+| Works listed | ignored (count only — import real works via Admin CSV when coords exist) |
+| Picture | left empty |
+
+Disable with `SEED_ARTISTS=0`. Manual CLI:
+
+```bash
+npm run import:artists
+npm run import:artists -- --force   # wipe artists+works and re-import
+```
 
 ## Quick start
 
@@ -179,6 +200,7 @@ Then https://murallery.com/admin/ redirects to `{ADMIN_BASE}/login`.
 
 | Command | Meaning |
 | --- | --- |
-| `npm start` | Run server |
+| `npm start` | Run server (auto-seeds artists when table empty) |
 | `npm run dev` | Run with `--watch` |
-| `npm run db:init` | Create/migrate DB + bootstrap admin, then exit |
+| `npm run db:init` | Create/migrate DB + bootstrap admin + seed artists if empty, then exit |
+| `npm run import:artists` | Seed artists from `data/artists.csv` (no-op if not empty; `--force` replaces) |

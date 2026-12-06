@@ -4,8 +4,19 @@ const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
 const bcrypt = require('bcrypt');
+const { seedArtistsFromCsv } = require('./lib/seedArtists');
 
 const BCRYPT_ROUNDS = 12;
+
+function tableColumns(db, table) {
+  return db.prepare(`PRAGMA table_info(${table})`).all().map((col) => col.name);
+}
+
+function ensureColumn(db, table, column, definition) {
+  const cols = tableColumns(db, table);
+  if (cols.includes(column)) return;
+  db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+}
 
 function resolveDbPath() {
   const configured = process.env.SQLITE_PATH || './data/murallery.sqlite';
@@ -70,6 +81,8 @@ function migrate(db) {
       short_bio TEXT NOT NULL DEFAULT '',
       instagram TEXT,
       website TEXT,
+      external_id TEXT UNIQUE,
+      notes TEXT,
       created_at TEXT NOT NULL DEFAULT (datetime('now')),
       updated_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
@@ -91,6 +104,13 @@ function migrate(db) {
     CREATE INDEX IF NOT EXISTS idx_artists_name ON artists(name COLLATE NOCASE);
     CREATE INDEX IF NOT EXISTS idx_works_artist ON works(artist_id);
   `);
+
+  // Additive columns for DBs created before sheet metadata existed.
+  ensureColumn(db, 'artists', 'external_id', 'TEXT');
+  ensureColumn(db, 'artists', 'notes', 'TEXT');
+  db.exec(
+    'CREATE UNIQUE INDEX IF NOT EXISTS idx_artists_external_id ON artists(external_id)'
+  );
 }
 
 function bootstrapAdmin(db) {
@@ -116,9 +136,13 @@ function bootstrapAdmin(db) {
   return { created: true, email };
 }
 
-function createDb() {
+function createDb(options = {}) {
   const db = openDb();
   bootstrapAdmin(db);
+  // Empty artists table → seed from backend/data/artists.csv (Render-friendly).
+  if (options.seedArtists !== false) {
+    seedArtistsFromCsv(db, options.seedArtistsOptions || {});
+  }
   return db;
 }
 
@@ -132,5 +156,7 @@ if (require.main === module) {
 module.exports = {
   createDb,
   resolveDbPath,
+  bootstrapAdmin,
+  seedArtistsFromCsv,
   BCRYPT_ROUNDS,
 };
