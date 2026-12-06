@@ -89,6 +89,60 @@ Posts live in SQLite. Published posts are available at `/api/blog/public`. A fut
 - Production requires a strong `SESSION_SECRET` and `NODE_ENV=production` (enables secure cookies).
 - Protect the host with HTTPS in production so OAuth and cookies stay safe.
 
+## Deploy on Render (free web service)
+
+Repo-root [`render.yaml`](../render.yaml) defines a Blueprint for a free Node web service:
+
+| Setting | Value |
+| --- | --- |
+| Service name | `murallery-admin` |
+| Runtime | Node |
+| Plan | `free` |
+| Root directory | `backend` |
+| Build | `npm install` |
+| Start | `npm start` |
+| Health check | `GET /health` |
+| Expected URL | `https://murallery-admin.onrender.com` |
+
+### SQLite on free tier (ephemeral)
+
+Free Render instances have **no persistent disk**. The Blueprint sets `SQLITE_PATH=/tmp/murallery.sqlite` so the app can write. Sessions live in `sessions.sqlite` next to that path.
+
+**Expect data loss** when the service redeploys, restarts, or the free instance recycles. Waitlist rows, blog drafts, and sessions may reset. That is acceptable for an early free setup; a paid disk or Postgres can come later.
+
+Free web services also **spin down after ~15 minutes idle** and cold-start on the next request.
+
+### Jack checklist (you must do this — agents cannot create your Render account)
+
+1. Create a [Render](https://render.com) account and connect the **GitHub** repo `realjackmo/murallery`.
+2. **New → Blueprint** (or Web Service) pointing at this repo / `render.yaml`. Confirm root dir `backend`, build `npm install`, start `npm start`, plan **Free**.
+3. When prompted, set environment variables (never commit these):
+
+   | Variable | Notes |
+   | --- | --- |
+   | `SESSION_SECRET` | Long random string (required in production) |
+   | `ADMIN_EMAIL` | Bootstrap admin email (first boot only) |
+   | `ADMIN_PASSWORD` | Strong bootstrap password |
+   | `BASE_URL` | `https://murallery-admin.onrender.com` (or your actual `.onrender.com` URL) |
+   | `SQLITE_PATH` | `/tmp/murallery.sqlite` (already in Blueprint) |
+   | `NODE_ENV` | `production` (already in Blueprint) |
+   | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Optional; redirect `{BASE_URL}/auth/google/callback` |
+
+4. Click **Deploy**. Wait for a green deploy; open `https://<your-service>.onrender.com/health`.
+5. Sign in at `/login` with `ADMIN_EMAIL` / `ADMIN_PASSWORD`. Change the password after first login.
+6. If the live URL differs from `murallery-admin.onrender.com`, update `admin/config.js` `ADMIN_BASE` on Pages and set `BASE_URL` + Google redirect URIs to match.
+7. Optional Google: authorized origin = `BASE_URL`; redirect = `{BASE_URL}/auth/google/callback`.
+
+### After you have the live URL
+
+Static Pages `admin/config.js` should set:
+
+```js
+window.ADMIN_BASE = "https://murallery-admin.onrender.com"; // or your real URL
+```
+
+Then https://murallery.com/admin/ redirects to `{ADMIN_BASE}/login`.
+
 ## Scripts
 
 | Command | Meaning |

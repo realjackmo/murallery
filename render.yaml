@@ -1,0 +1,34 @@
+# Render Blueprint — Murallery Express admin API
+# Dashboard: New → Blueprint → connect this GitHub repo → Deploy
+# Free web service: SQLite under /tmp is ephemeral (resets on redeploy / restart).
+services:
+  - type: web
+    name: murallery-admin
+    runtime: node
+    plan: free
+    region: oregon
+    rootDir: backend
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # Writable on free tier; data is NOT durable across redeploys/restarts
+      - key: SQLITE_PATH
+        value: /tmp/murallery.sqlite
+      # Public URL of this service (update if you rename the service)
+      - key: BASE_URL
+        value: https://murallery-admin.onrender.com
+      # Jack fills these in the Render Dashboard (do not commit secrets)
+      - key: SESSION_SECRET
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      # Optional Google OAuth
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false

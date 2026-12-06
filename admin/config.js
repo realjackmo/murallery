@@ -1,8 +1,11 @@
 /**
  * Production admin backend base URL (no trailing slash).
- * Leave empty until the Express app is hosted; local default is
- * http://localhost:3000 via admin/index.html.
  *
- * Example: window.ADMIN_BASE = "https://admin.murallery.com";
+ * Matches the Render Blueprint service name in /render.yaml
+ * (`murallery-admin` → https://murallery-admin.onrender.com).
+ * Override at runtime if needed: window.ADMIN_BASE = "https://…";
+ * After Jack deploys, confirm the live .onrender.com URL and update
+ * this value if the service was renamed.
  */
-window.ADMIN_BASE = window.ADMIN_BASE || "";
+window.ADMIN_BASE =
+  window.ADMIN_BASE || "https://murallery-admin.onrender.com";
