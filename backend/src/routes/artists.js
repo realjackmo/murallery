@@ -24,7 +24,7 @@ function blankToNull(value) {
 
 function artistSelect() {
   return `SELECT id, slug, name, picture_url, origin, based_in, status, short_bio,
-                 instagram, website, read_more, created_at, updated_at
+                 instagram, website, created_at, updated_at
           FROM artists`;
 }
 
@@ -198,7 +198,7 @@ function createArtistsRouter(db) {
     const rows = db
       .prepare(
         `SELECT id, slug, name, picture_url, origin, based_in, status, short_bio,
-                instagram, website, read_more, created_at, updated_at,
+                instagram, website, created_at, updated_at,
                 (SELECT COUNT(*) FROM works w WHERE w.artist_id = artists.id) AS works_count
          FROM artists
          ORDER BY name COLLATE NOCASE ASC, id ASC`

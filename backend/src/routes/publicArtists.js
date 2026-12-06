@@ -53,50 +53,6 @@ function layout({ title, body, description, scripts }) {
 </html>`;
 }
 
-function absoluteUrl(value, { instagram = false } = {}) {
-  const raw = String(value || '').trim();
-  if (!raw) return null;
-  if (raw.startsWith('http://') || raw.startsWith('https://')) return raw;
-  if (instagram) {
-    return `https://instagram.com/${raw.replace(/^@/, '')}`;
-  }
-  return `https://${raw}`;
-}
-
-function linkLabel(href, { instagram = false } = {}) {
-  try {
-    const u = new URL(href);
-    if (instagram) {
-      const handle = u.pathname.replace(/\/+/g, '').replace(/^@/, '');
-      return handle ? `@${handle}` : href;
-    }
-    return u.hostname.replace(/^www\./, '') + (u.pathname === '/' ? '' : u.pathname);
-  } catch {
-    return href;
-  }
-}
-
-/** Label above value — one field per block. */
-function field(label, valueHtml, { empty = false } = {}) {
-  const value = empty
-    ? `<span class="field-empty">—</span>`
-    : valueHtml;
-  return `<div class="info-field">
-    <div class="info-label">${escapeHtml(label)}</div>
-    <div class="info-value">${value}</div>
-  </div>`;
-}
-
-function splitBioAndReadMore(shortBio) {
-  const bio = String(shortBio || '');
-  const match = bio.match(/\n\nRead more:\s*(\S+)\s*$/i) || bio.match(/^Read more:\s*(\S+)\s*$/i);
-  if (!match) return { bio: bio.trim(), readMoreUrl: null };
-  return {
-    bio: bio.slice(0, match.index).trimEnd(),
-    readMoreUrl: match[1],
-  };
-}
-
 function createPublicArtistsRouter(db) {
   const router = express.Router();
 
@@ -117,7 +73,7 @@ function createPublicArtistsRouter(db) {
             const pic = artist.picture_url
               ? `<img class="thumb" src="${escapeHtml(artist.picture_url)}" alt="" loading="lazy">`
               : `<div class="thumb thumb-empty" aria-hidden="true"></div>`;
-            return `<li class="artist-card" data-artist-name="${escapeHtml(artist.name)}">
+            return `<li data-artist-name="${escapeHtml(artist.name)}">
               <a class="artist-row" href="/artists/${escapeHtml(artist.slug)}">
                 ${pic}
                 <span class="artist-copy">
@@ -133,23 +89,14 @@ function createPublicArtistsRouter(db) {
             </li>`;
           })
           .join('')}</ul>
-         <p class="m-search__empty" hidden>No artists match “<span></span>”. Try a city or country instead.</p>`
+         <p id="artists-search-empty" class="empty hidden" hidden>No artists match that name.</p>`
       : `<p class="empty">No artists yet.</p>`;
 
     const search = artists.length
-      ? `<div class="m-search" role="search">
-          <label for="artist-search" class="m-visually-hidden">Search artists</label>
-          <svg class="m-search__icon" viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.5"/>
-            <line x1="15.5" y1="15.5" x2="21" y2="21" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
-          </svg>
-          <input id="artist-search" type="search" autocomplete="off" spellcheck="false"
-                 placeholder="Search by artist, city or country"
-                 aria-describedby="artist-search-count">
-          <button type="button" class="m-search__clear" aria-label="Clear search" hidden>×</button>
-          <kbd class="m-search__hint" aria-hidden="true">/</kbd>
-        </div>
-        <p id="artist-search-count" class="m-search__count" aria-live="polite"></p>`
+      ? `<div class="artists-search">
+          <label class="sr-only" for="artists-search">Search artists by name</label>
+          <input id="artists-search" type="search" placeholder="Search artists by name" autocomplete="off" spellcheck="false">
+        </div>`
       : '';
 
     const body = `
@@ -174,7 +121,7 @@ function createPublicArtistsRouter(db) {
     const artist = db
       .prepare(
         `SELECT id, slug, name, picture_url, origin, based_in, status, short_bio,
-                instagram, website, read_more
+                instagram, website
          FROM artists WHERE slug = ?`
       )
       .get(String(req.params.slug || '').toLowerCase());
@@ -195,77 +142,31 @@ function createPublicArtistsRouter(db) {
       )
       .all(artist.id);
 
-    const { bio: cleanBio, readMoreUrl: bioReadMore } = splitBioAndReadMore(
-      artist.short_bio
-    );
-    let website = artist.website || null;
-    let readMore = artist.read_more || bioReadMore || null;
-    if (!website && readMore) {
-      website = readMore;
-      readMore = null;
-    }
-    if (website && readMore && website === readMore) {
-      readMore = null;
-    }
-
-    const pictureHtml = artist.picture_url
+    const picture = artist.picture_url
       ? `<img class="portrait" src="${escapeHtml(artist.picture_url)}" alt="${escapeHtml(artist.name)}">`
-      : null;
+      : '';
 
-    const instagramHref = absoluteUrl(artist.instagram, { instagram: true });
-    const websiteHref = absoluteUrl(website);
-    const readMoreHref = absoluteUrl(readMore);
-
-    const fields = [
-      field(
-        'Picture',
-        pictureHtml || '',
-        { empty: !pictureHtml }
-      ),
-      field('Origin', escapeHtml(artist.origin || ''), {
-        empty: !artist.origin,
-      }),
-      field('Based in', escapeHtml(artist.based_in || ''), {
-        empty: !artist.based_in,
-      }),
-      field('Status', escapeHtml(artist.status)),
-      field(
-        'Short Bio',
-        cleanBio
-          ? `<p class="bio">${escapeHtml(cleanBio).replace(/\n/g, '<br>')}</p>`
-          : '',
-        { empty: !cleanBio }
-      ),
-      field(
-        'Instagram',
-        instagramHref
-          ? `<a href="${escapeHtml(instagramHref)}" rel="noopener noreferrer">${escapeHtml(
-              linkLabel(instagramHref, { instagram: true })
-            )}</a>`
-          : '',
-        { empty: !instagramHref }
-      ),
-      field(
-        'Website',
-        websiteHref
-          ? `<a href="${escapeHtml(websiteHref)}" rel="noopener noreferrer">${escapeHtml(
-              linkLabel(websiteHref)
-            )}</a>`
-          : '',
-        { empty: !websiteHref }
-      ),
-    ];
-
-    if (readMoreHref) {
-      fields.push(
-        field(
-          'Read more',
-          `<a href="${escapeHtml(readMoreHref)}" rel="noopener noreferrer">${escapeHtml(
-            linkLabel(readMoreHref)
-          )}</a>`
-        )
-      );
+    const links = [];
+    if (artist.instagram) {
+      const href = artist.instagram.startsWith('http')
+        ? artist.instagram
+        : `https://instagram.com/${artist.instagram.replace(/^@/, '')}`;
+      links.push(`<a href="${escapeHtml(href)}" rel="noopener noreferrer">Instagram</a>`);
     }
+    if (artist.website) {
+      const href = artist.website.startsWith('http')
+        ? artist.website
+        : `https://${artist.website}`;
+      links.push(`<a href="${escapeHtml(href)}" rel="noopener noreferrer">Website</a>`);
+    }
+
+    const facts = [
+      artist.origin ? `<dt>Origin</dt><dd>${escapeHtml(artist.origin)}</dd>` : '',
+      artist.based_in ? `<dt>Based in</dt><dd>${escapeHtml(artist.based_in)}</dd>` : '',
+      `<dt>Status</dt><dd>${escapeHtml(artist.status)}</dd>`,
+    ]
+      .filter(Boolean)
+      .join('');
 
     const worksHtml = works.length
       ? `<ul class="works-list">${works
@@ -284,9 +185,14 @@ function createPublicArtistsRouter(db) {
     const body = `
       <p class="crumb"><a href="/artists">← Artists</a></p>
       <article class="artist-page">
-        <h1 class="artist-title">${escapeHtml(artist.name)}</h1>
-        <div class="artist-fields">
-          ${fields.join('\n')}
+        <div class="artist-head">
+          ${picture}
+          <div>
+            <h1>${escapeHtml(artist.name)}</h1>
+            ${artist.short_bio ? `<p class="bio">${escapeHtml(artist.short_bio)}</p>` : ''}
+            <dl class="facts">${facts}</dl>
+            ${links.length ? `<p class="links">${links.join(' · ')}</p>` : ''}
+          </div>
         </div>
         <section class="works-section">
           <h2>Works</h2>
@@ -298,7 +204,7 @@ function createPublicArtistsRouter(db) {
     res.type('html').send(
       layout({
         title: artist.name,
-        description: cleanBio || `${artist.name} on Murallery`,
+        description: artist.short_bio || `${artist.name} on Murallery`,
         body,
       })
     );

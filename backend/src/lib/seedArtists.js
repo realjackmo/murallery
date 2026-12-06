@@ -29,71 +29,14 @@ function pick(row, ...keys) {
 }
 
 function buildShortBio(row) {
-  // Public Short Bio = Known for only. Notes stay in admin `notes`;
-  // Read more is its own linked field (not dumped into the bio).
-  return blankToNull(pick(row, 'known for', 'known_for', 'short_bio')) || '';
-}
-
-function buildWebsiteAndReadMore(row) {
-  const website = blankToNull(pick(row, 'website'));
+  const knownFor = blankToNull(pick(row, 'known for', 'known_for', 'short_bio'));
+  const notes = blankToNull(pick(row, 'notes'));
   const readMore = blankToNull(pick(row, 'read more', 'read_more'));
-  if (website && readMore && website !== readMore) {
-    return { website, read_more: readMore };
-  }
-  if (website) {
-    return { website, read_more: null };
-  }
-  // No dedicated website → promote Read more into Website for public link field.
-  if (readMore) {
-    return { website: readMore, read_more: null };
-  }
-  return { website: null, read_more: null };
-}
-
-/**
- * One-time repair for artists seeded before Read more was split out of short_bio.
- * Strips trailing "Read more: <url>" from bio and fills website / read_more.
- */
-function repairArtistReadMoreLinks(db) {
-  const rows = db
-    .prepare(
-      `SELECT id, short_bio, website, read_more
-       FROM artists
-       WHERE short_bio LIKE '%Read more:%'`
-    )
-    .all();
-  if (!rows.length) return { repaired: 0 };
-
-  const update = db.prepare(
-    `UPDATE artists
-     SET short_bio = ?, website = ?, read_more = ?, updated_at = datetime('now')
-     WHERE id = ?`
-  );
-
-  let repaired = 0;
-  const run = db.transaction((items) => {
-    for (const row of items) {
-      const bio = String(row.short_bio || '');
-      const match = bio.match(/\n\nRead more:\s*(\S+)\s*$/i) || bio.match(/^Read more:\s*(\S+)\s*$/i);
-      if (!match) continue;
-      const url = match[1];
-      const cleaned = bio.slice(0, match.index).trimEnd();
-      let website = row.website || null;
-      let readMore = row.read_more || null;
-      if (!website) {
-        website = url;
-      } else if (website !== url && !readMore) {
-        readMore = url;
-      }
-      update.run(cleaned, website, readMore, row.id);
-      repaired += 1;
-    }
-  });
-  run(rows);
-  if (repaired) {
-    console.log(`[db] Repaired Read more links on ${repaired} artist bio(s)`);
-  }
-  return { repaired };
+  const parts = [];
+  if (knownFor) parts.push(knownFor);
+  if (notes) parts.push(notes);
+  if (readMore) parts.push(`Read more: ${readMore}`);
+  return parts.join('\n\n');
 }
 
 function buildNotes(row) {
@@ -137,8 +80,6 @@ function mapSheetRow(row) {
     return { error: `Could not derive slug for ${name}` };
   }
 
-  const links = buildWebsiteAndReadMore(row);
-
   return {
     external_id: externalId,
     name,
@@ -149,8 +90,7 @@ function mapSheetRow(row) {
     status,
     short_bio: buildShortBio(row),
     instagram: blankToNull(pick(row, 'instagram')),
-    website: links.website,
-    read_more: links.read_more,
+    website: blankToNull(pick(row, 'website')),
     notes: buildNotes(row),
   };
 }
@@ -215,10 +155,10 @@ function seedArtistsFromCsv(db, options = {}) {
   const insert = db.prepare(`
     INSERT INTO artists (
       slug, name, picture_url, origin, based_in, status,
-      short_bio, instagram, website, read_more, external_id, notes
+      short_bio, instagram, website, external_id, notes
     ) VALUES (
       @slug, @name, @picture_url, @origin, @based_in, @status,
-      @short_bio, @instagram, @website, @read_more, @external_id, @notes
+      @short_bio, @instagram, @website, @external_id, @notes
     )
   `);
 
@@ -240,7 +180,6 @@ function seedArtistsFromCsv(db, options = {}) {
         short_bio: artist.short_bio || '',
         instagram: artist.instagram,
         website: artist.website,
-        read_more: artist.read_more,
         external_id: artist.external_id,
         notes: artist.notes,
       });
@@ -258,7 +197,5 @@ module.exports = {
   seedArtistsFromCsv,
   mapSheetRow,
   buildShortBio,
-  buildWebsiteAndReadMore,
-  repairArtistReadMoreLinks,
   DEFAULT_CSV,
 };

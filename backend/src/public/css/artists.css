@@ -75,7 +75,7 @@ a {
 }
 
 .page-hero h1,
-.artist-title {
+.artist-page h1 {
   margin: 0 0 8px;
   font-family: Unbounded, sans-serif;
   font-weight: 800;
@@ -92,115 +92,43 @@ a {
   line-height: 1.5;
 }
 
-.m-visually-hidden {
-  position: absolute !important;
+.sr-only {
+  position: absolute;
   width: 1px;
   height: 1px;
   padding: 0;
   margin: -1px;
   overflow: hidden;
-  clip: rect(0 0 0 0);
+  clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
 }
 
-.m-search {
-  position: relative;
-  display: flex;
-  align-items: center;
-  max-width: 100%;
-  margin: 8px 0 10px;
-  background: #f3f1ec;
-  border: 3px solid #111;
-  color: #111;
-}
-
-.m-search__icon {
-  width: 26px;
-  height: 26px;
-  margin-left: 20px;
-  flex: none;
-}
-
-.m-search input {
-  flex: 1;
-  min-width: 0;
-  border: 0;
-  background: transparent;
-  outline: none;
-  font: 500 22px/1.2 Inter, system-ui, sans-serif;
-  color: #111;
-  padding: 20px 16px;
-}
-
-.m-search input::placeholder {
-  color: #6f6b66;
-}
-
-.m-search input::-webkit-search-cancel-button {
-  display: none;
-}
-
-.m-search:focus-within {
-  box-shadow: 6px 6px 0 #111;
-}
-
-.m-search__clear {
-  flex: none;
-  width: 44px;
-  height: 44px;
-  margin-right: 12px;
-  border: 0;
-  background: #111;
-  color: #ff8ec2;
-  font: 700 26px/1 Inter, system-ui, sans-serif;
-  cursor: pointer;
-}
-
-.m-search__clear:focus-visible {
-  outline: 3px solid #111;
-  outline-offset: 3px;
-}
-
-.m-search__hint {
-  flex: none;
-  margin-right: 18px;
-  padding: 2px 9px;
-  border: 2px solid #111;
-  font: 600 15px Inter, system-ui, sans-serif;
-}
-
-.m-search:focus-within .m-search__hint,
-.m-search.has-value .m-search__hint {
-  display: none;
-}
-
-.m-search__count {
+.artists-search {
   margin: 0 0 20px;
-  font: 500 16px Inter, system-ui, sans-serif;
-  color: #111;
 }
 
-.m-search__empty {
-  padding: 28px;
-  border: 3px dashed #111;
-  font: 500 18px Inter, system-ui, sans-serif;
+.artists-search input {
+  width: min(420px, 100%);
+  border: 2px solid var(--ink);
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  padding: 12px 14px;
 }
 
-.artist-list > li[hidden],
-.artist-card[hidden] {
+.artists-search input:focus {
+  outline: 3px solid rgba(22, 22, 26, 0.18);
+  outline-offset: 2px;
+}
+
+.artist-list > li[hidden] {
   display: none;
 }
 
-@media (max-width: 600px) {
-  .m-search input {
-    font-size: 18px;
-    padding: 16px 12px;
-  }
-
-  .m-search__hint {
-    display: none;
-  }
+.hidden {
+  display: none !important;
 }
 
 .crumb {
@@ -278,57 +206,15 @@ a {
   padding: clamp(20px, 3vw, 32px);
 }
 
-.artist-title {
-  margin-bottom: 28px;
-}
-
-.artist-fields {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  margin-bottom: 36px;
-  max-width: 40rem;
-}
-
-.info-field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.info-label {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--stone);
-}
-
-.info-value {
-  font-size: 16px;
-  line-height: 1.5;
-  word-break: break-word;
-}
-
-.info-value a {
-  font-weight: 600;
-  text-decoration: none;
-  border-bottom: 1.5px solid var(--ink);
-}
-
-.info-value a:hover {
-  color: var(--ink);
-  border-bottom-color: var(--pink);
-  background: rgba(255, 142, 194, 0.35);
-}
-
-.field-empty {
-  color: var(--stone);
+.artist-head {
+  display: grid;
+  grid-template-columns: minmax(0, 220px) 1fr;
+  gap: 24px;
+  margin-bottom: 32px;
 }
 
 .portrait {
-  display: block;
-  width: min(220px, 100%);
+  width: 100%;
   aspect-ratio: 1;
   object-fit: cover;
   border: 2px solid var(--ink);
@@ -336,9 +222,34 @@ a {
 }
 
 .bio {
-  margin: 0;
+  margin: 0 0 16px;
   font-size: 16px;
   line-height: 1.55;
+  max-width: 40rem;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 14px;
+  margin: 0 0 14px;
+  font-size: 14px;
+}
+
+.facts dt {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--stone);
+}
+
+.facts dd {
+  margin: 0;
+}
+
+.links a {
+  font-weight: 600;
 }
 
 .works-section h2 {
@@ -378,7 +289,11 @@ a {
 }
 
 @media (max-width: 700px) {
-  .artist-fields {
-    gap: 18px;
+  .artist-head {
+    grid-template-columns: 1fr;
+  }
+
+  .portrait {
+    max-width: 220px;
   }
 }
