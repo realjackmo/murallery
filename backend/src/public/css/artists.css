@@ -92,6 +92,45 @@ a {
   line-height: 1.5;
 }
 
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.artists-search {
+  margin: 0 0 20px;
+}
+
+.artists-search input {
+  width: min(420px, 100%);
+  border: 2px solid var(--ink);
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  padding: 12px 14px;
+}
+
+.artists-search input:focus {
+  outline: 3px solid rgba(22, 22, 26, 0.18);
+  outline-offset: 2px;
+}
+
+.artist-list > li[hidden] {
+  display: none;
+}
+
+.hidden {
+  display: none !important;
+}
+
 .crumb {
   margin: 0 0 18px;
   font-size: 14px;

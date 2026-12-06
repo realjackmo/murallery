@@ -466,12 +466,68 @@ table.data .muted {
   padding: clamp(22px, 3vw, 32px);
 }
 
+.modal.modal-wide {
+  width: min(840px, 100%);
+}
+
 .modal h3 {
   margin: 0 0 18px;
   font-family: Unbounded, sans-serif;
   font-weight: 700;
   font-size: 22px;
   letter-spacing: -0.02em;
+}
+
+.modal-lead {
+  margin: -8px 0 18px;
+  color: var(--stone);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.field-block {
+  margin: 0 0 18px;
+  padding: 14px 14px 4px;
+  border: 1px solid var(--muted-light);
+  background: #fff;
+}
+
+.field-block-title {
+  margin: 0 0 4px;
+  font-family: Unbounded, sans-serif;
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: -0.02em;
+}
+
+.field-block-help {
+  margin: 0 0 12px;
+  color: var(--stone);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.label-hint {
+  color: var(--stone);
+  font-weight: 400;
+  font-size: 12px;
+}
+
+.picture-row {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.picture-controls {
+  flex: 1 1 220px;
+  min-width: 200px;
+}
+
+.artist-profile-form textarea {
+  min-height: 110px;
 }
 
 .modal-actions {
@@ -505,6 +561,29 @@ table.data .muted {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 14px;
+}
+
+.artists-admin-search {
+  margin: 0 0 14px;
+}
+
+.artists-admin-search input {
+  width: min(360px, 100%);
+  border: 2px solid var(--ink);
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  padding: 10px 12px;
+}
+
+.artists-admin-search input:focus {
+  outline: 3px solid rgba(22, 22, 26, 0.15);
+  outline-offset: 2px;
+}
+
+#artists-body tr[hidden] {
+  display: none;
 }
 
 .artist-detail-head {

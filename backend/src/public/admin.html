@@ -106,10 +106,14 @@
               <p>Manage artists and mural works. Public pages at <code>/artists</code>.</p>
             </div>
             <div class="toolbar">
-              <button class="btn" type="button" id="add-artist-btn">New artist</button>
+              <button class="btn" type="button" id="add-artist-btn">Add artist</button>
             </div>
           </div>
           <div id="artists-alert" class="alert hidden" role="status"></div>
+          <div class="artists-admin-search">
+            <label class="sr-only" for="artists-list-search">Search artists by name</label>
+            <input id="artists-list-search" type="search" placeholder="Search artists by name" autocomplete="off" spellcheck="false">
+          </div>
           <div class="table-wrap">
             <table class="data" id="artists-table">
               <thead>
@@ -125,6 +129,7 @@
               <tbody id="artists-body"></tbody>
             </table>
             <div id="artists-empty" class="empty hidden">No artists yet.</div>
+            <div id="artists-search-empty" class="empty hidden">No artists match that name.</div>
           </div>
         </div>
 
@@ -141,17 +146,44 @@
           </div>
           <div id="artist-detail-alert" class="alert hidden" role="status"></div>
 
-          <form id="artist-form">
+          <form id="artist-form" class="artist-profile-form">
             <input type="hidden" id="artist-id" value="">
+
+            <div class="field-block">
+              <h3 class="field-block-title">Picture</h3>
+              <p class="field-block-help">Upload a portrait (JPEG, PNG, WebP, GIF), or paste an image URL.</p>
+              <div class="picture-row">
+                <img id="artist-picture-preview" class="artist-picture-preview hidden" alt="Artist picture preview">
+                <div id="artist-picture-placeholder" class="artist-picture-preview empty">No picture</div>
+                <div class="picture-controls">
+                  <div class="field">
+                    <label for="artist-picture-file">Upload picture</label>
+                    <input id="artist-picture-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif">
+                  </div>
+                  <div class="field">
+                    <label for="artist-picture-url">Or picture URL</label>
+                    <input id="artist-picture-url" type="url" placeholder="https://…">
+                  </div>
+                  <button class="btn btn-secondary" type="button" id="artist-picture-upload-btn">Upload picture</button>
+                </div>
+              </div>
+            </div>
+
             <div class="field">
-              <label for="artist-name">Name</label>
-              <input id="artist-name" type="text" required>
+              <label for="artist-name">Artist</label>
+              <input id="artist-name" type="text" required autocomplete="name">
             </div>
             <div class="grid-2">
               <div class="field">
-                <label for="artist-slug">Slug</label>
-                <input id="artist-slug" type="text" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" placeholder="artist-slug">
+                <label for="artist-origin">Origin</label>
+                <input id="artist-origin" type="text" placeholder="e.g. São Paulo, Brazil">
               </div>
+              <div class="field">
+                <label for="artist-based-in">Based in</label>
+                <input id="artist-based-in" type="text" placeholder="e.g. New York, USA">
+              </div>
+            </div>
+            <div class="grid-2">
               <div class="field">
                 <label for="artist-status">Status</label>
                 <select id="artist-status">
@@ -160,59 +192,35 @@
                   <option value="Retired">Retired</option>
                 </select>
               </div>
-            </div>
-            <div class="grid-2">
               <div class="field">
-                <label for="artist-origin">Origin</label>
-                <input id="artist-origin" type="text">
-              </div>
-              <div class="field">
-                <label for="artist-based-in">Based in</label>
-                <input id="artist-based-in" type="text">
+                <label for="artist-slug">Slug <span class="label-hint">(public URL)</span></label>
+                <input id="artist-slug" type="text" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" placeholder="auto-from-artist-name">
               </div>
             </div>
             <div class="field">
-              <label for="artist-bio">Short bio</label>
-              <textarea id="artist-bio" spellcheck="true"></textarea>
+              <label for="artist-bio">Short Bio</label>
+              <textarea id="artist-bio" spellcheck="true" placeholder="A short public bio for this artist"></textarea>
             </div>
             <div class="grid-2">
               <div class="field">
                 <label for="artist-instagram">Instagram</label>
-                <input id="artist-instagram" type="text" placeholder="@handle or URL">
+                <input id="artist-instagram" type="text" placeholder="@handle or https://instagram.com/…">
               </div>
               <div class="field">
                 <label for="artist-website">Website</label>
                 <input id="artist-website" type="text" placeholder="https://…">
               </div>
             </div>
-            <div class="field">
-              <label for="artist-picture-url">Picture URL</label>
-              <input id="artist-picture-url" type="url" placeholder="https://… or leave blank and upload">
-            </div>
             <div class="modal-actions">
               <button class="btn" type="submit">Save artist</button>
             </div>
           </form>
 
-          <div class="subpanel">
-            <h3>Picture upload</h3>
-            <p>Optional file upload (JPEG, PNG, WebP, GIF). Overrides picture URL.</p>
-            <img id="artist-picture-preview" class="artist-picture-preview hidden" alt="Artist picture preview">
-            <div id="artist-picture-placeholder" class="artist-picture-preview empty">No picture</div>
-            <form id="artist-picture-form">
-              <div class="field">
-                <label for="artist-picture-file">Upload picture</label>
-                <input id="artist-picture-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif">
-              </div>
-              <button class="btn btn-secondary" type="submit">Upload</button>
-            </form>
-          </div>
-
-          <div class="subpanel">
+          <div class="subpanel" id="artist-works-section">
             <div class="panel-head" style="margin-bottom:12px">
               <div>
                 <h3>Works</h3>
-                <p>Locations with lat/lng for future map pins.</p>
+                <p>List of works with name, country, city, and coordinates.</p>
               </div>
               <div class="toolbar">
                 <button class="btn" type="button" id="add-work-btn">Add work</button>
@@ -236,7 +244,7 @@
             </div>
           </div>
 
-          <div class="subpanel">
+          <div class="subpanel" id="artist-works-csv-section">
             <h3>Import works CSV</h3>
             <p class="hint">Header row required: <code>name,country,city,lat,lng</code> — <code>name</code> optional; <code>country</code>, <code>city</code>, <code>lat</code>, <code>lng</code> required. UTF-8 CSV.</p>
             <form id="works-import-form">
@@ -323,19 +331,68 @@
   </div>
 
   <div id="artist-create-modal" class="modal-backdrop hidden" hidden>
-    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="artist-create-title">
-      <h3 id="artist-create-title">New artist</h3>
-      <form id="artist-create-form">
+    <div class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="artist-create-title">
+      <h3 id="artist-create-title">Add artist</h3>
+      <p class="modal-lead">Fill in the artist profile. You can add works after creating.</p>
+      <form id="artist-create-form" class="artist-profile-form">
+        <div class="field-block">
+          <h3 class="field-block-title">Picture</h3>
+          <p class="field-block-help">Upload a portrait (JPEG, PNG, WebP, GIF), or paste an image URL.</p>
+          <div class="field">
+            <label for="create-artist-picture-file">Upload picture</label>
+            <input id="create-artist-picture-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif">
+          </div>
+          <div class="field">
+            <label for="create-artist-picture-url">Or picture URL</label>
+            <input id="create-artist-picture-url" type="url" placeholder="https://…">
+          </div>
+        </div>
+
         <div class="field">
-          <label for="create-artist-name">Name</label>
-          <input id="create-artist-name" type="text" required>
+          <label for="create-artist-name">Artist</label>
+          <input id="create-artist-name" type="text" required autocomplete="name">
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="create-artist-origin">Origin</label>
+            <input id="create-artist-origin" type="text" placeholder="e.g. São Paulo, Brazil">
+          </div>
+          <div class="field">
+            <label for="create-artist-based-in">Based in</label>
+            <input id="create-artist-based-in" type="text" placeholder="e.g. New York, USA">
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="create-artist-status">Status</label>
+            <select id="create-artist-status">
+              <option value="Active" selected>Active</option>
+              <option value="Deceased">Deceased</option>
+              <option value="Retired">Retired</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="create-artist-slug">Slug <span class="label-hint">(optional)</span></label>
+            <input id="create-artist-slug" type="text" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" placeholder="auto-from-artist-name">
+          </div>
         </div>
         <div class="field">
-          <label for="create-artist-slug">Slug</label>
-          <input id="create-artist-slug" type="text" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" placeholder="auto-from-name">
+          <label for="create-artist-bio">Short Bio</label>
+          <textarea id="create-artist-bio" spellcheck="true" placeholder="A short public bio for this artist"></textarea>
         </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="create-artist-instagram">Instagram</label>
+            <input id="create-artist-instagram" type="text" placeholder="@handle or https://instagram.com/…">
+          </div>
+          <div class="field">
+            <label for="create-artist-website">Website</label>
+            <input id="create-artist-website" type="text" placeholder="https://…">
+          </div>
+        </div>
+        <div id="artist-create-alert" class="alert hidden" role="status"></div>
         <div class="modal-actions">
-          <button class="btn" type="submit">Create</button>
+          <button class="btn" type="submit">Create artist</button>
           <button class="btn btn-secondary" type="button" data-close="artist-create-modal">Cancel</button>
         </div>
       </form>

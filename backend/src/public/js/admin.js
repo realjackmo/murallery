@@ -24,6 +24,8 @@
 
   const artistsBody = document.getElementById('artists-body');
   const artistsEmpty = document.getElementById('artists-empty');
+  const artistsSearchEmpty = document.getElementById('artists-search-empty');
+  const artistsListSearch = document.getElementById('artists-list-search');
   const artistsAlert = document.getElementById('artists-alert');
   const artistsListView = document.getElementById('artists-list-view');
   const artistsDetailView = document.getElementById('artists-detail-view');
@@ -31,7 +33,8 @@
   const artistForm = document.getElementById('artist-form');
   const artistCreateModal = document.getElementById('artist-create-modal');
   const artistCreateForm = document.getElementById('artist-create-form');
-  const artistPictureForm = document.getElementById('artist-picture-form');
+  const artistCreateAlert = document.getElementById('artist-create-alert');
+  const artistPictureUploadBtn = document.getElementById('artist-picture-upload-btn');
   const worksBody = document.getElementById('works-body');
   const worksEmpty = document.getElementById('works-empty');
   const workModal = document.getElementById('work-modal');
@@ -268,16 +271,36 @@
     artistsDetailView.hidden = false;
   }
 
+  function filterArtistsList() {
+    const query = (artistsListSearch && artistsListSearch.value.trim().toLowerCase()) || '';
+    const rows = Array.from(artistsBody.querySelectorAll('tr'));
+    let visible = 0;
+    for (const row of rows) {
+      const name = (row.getAttribute('data-artist-name') || '').toLowerCase();
+      const match = !query || name.includes(query);
+      row.hidden = !match;
+      if (match) visible += 1;
+    }
+    const hasRows = rows.length > 0;
+    artistsEmpty.classList.toggle('hidden', hasRows);
+    if (artistsSearchEmpty) {
+      artistsSearchEmpty.classList.toggle('hidden', !hasRows || visible > 0 || !query);
+    }
+  }
+
   async function loadArtists() {
     const data = await api('/api/artists');
     artistsBody.innerHTML = '';
     if (!data.items.length) {
       artistsEmpty.classList.remove('hidden');
+      if (artistsSearchEmpty) artistsSearchEmpty.classList.add('hidden');
+      filterArtistsList();
       return;
     }
     artistsEmpty.classList.add('hidden');
     for (const item of data.items) {
       const tr = document.createElement('tr');
+      tr.setAttribute('data-artist-name', item.name || '');
       tr.innerHTML = `
         <td>${escapeHtml(item.name)}</td>
         <td class="muted">${escapeHtml(item.origin || '—')}</td>
@@ -290,6 +313,7 @@
         </div></td>`;
       artistsBody.appendChild(tr);
     }
+    filterArtistsList();
   }
 
   function openWaitlistEditor(item) {
@@ -332,12 +356,32 @@
 
   document.getElementById('add-waitlist-btn').addEventListener('click', () => openWaitlistEditor(null));
   document.getElementById('add-post-btn').addEventListener('click', () => openBlogEditor(null));
-  document.getElementById('add-artist-btn').addEventListener('click', () => {
-    document.getElementById('create-artist-name').value = '';
-    document.getElementById('create-artist-slug').value = '';
+
+  if (artistsListSearch) {
+    artistsListSearch.addEventListener('input', filterArtistsList);
+    artistsListSearch.addEventListener('search', filterArtistsList);
+  }
+
+  function resetArtistCreateForm() {
+    artistCreateForm.reset();
+    document.getElementById('create-artist-status').value = 'Active';
     delete document.getElementById('create-artist-slug').dataset.touched;
+    hideAlert(artistCreateAlert);
+  }
+
+  document.getElementById('add-artist-btn').addEventListener('click', () => {
+    resetArtistCreateForm();
     openModal(artistCreateModal);
   });
+
+  async function uploadArtistPicture(artistId, file) {
+    const formData = new FormData();
+    formData.append('picture', file);
+    return api(`/api/artists/${artistId}/picture`, {
+      method: 'POST',
+      body: formData,
+    });
+  }
   document.getElementById('add-work-btn').addEventListener('click', () => openWorkEditor(null));
   document.getElementById('artists-back-btn').addEventListener('click', async () => {
     showArtistsList();
@@ -444,19 +488,35 @@
   artistCreateForm.addEventListener('submit', async (event) => {
     event.preventDefault();
     hideAlert(artistsAlert);
+    hideAlert(artistCreateAlert);
     const name = document.getElementById('create-artist-name').value.trim();
     const payload = {
       name,
       slug: document.getElementById('create-artist-slug').value.trim() || slugify(name),
-      status: 'Active',
+      status: document.getElementById('create-artist-status').value,
+      origin: document.getElementById('create-artist-origin').value.trim(),
+      based_in: document.getElementById('create-artist-based-in').value.trim(),
+      short_bio: document.getElementById('create-artist-bio').value,
+      instagram: document.getElementById('create-artist-instagram').value.trim(),
+      website: document.getElementById('create-artist-website').value.trim(),
+      picture_url: document.getElementById('create-artist-picture-url').value.trim(),
     };
+    const pictureFile = document.getElementById('create-artist-picture-file').files[0];
     try {
-      const data = await api('/api/artists', { method: 'POST', body: JSON.stringify(payload) });
+      let data = await api('/api/artists', { method: 'POST', body: JSON.stringify(payload) });
+      if (pictureFile) {
+        data = await uploadArtistPicture(data.item.id, pictureFile);
+      }
       closeModal(artistCreateModal);
+      resetArtistCreateForm();
       await openArtistDetail(data.item.id);
-      showAlert(artistDetailAlert, 'Artist created.', 'ok');
+      showAlert(
+        artistDetailAlert,
+        pictureFile ? 'Artist created with picture. Add works below.' : 'Artist created. Add works below.',
+        'ok'
+      );
     } catch (err) {
-      showAlert(artistsAlert, err.message, 'error');
+      showAlert(artistCreateAlert, err.message, 'error');
     }
   });
 
@@ -476,22 +536,26 @@
       website: document.getElementById('artist-website').value.trim(),
       picture_url: document.getElementById('artist-picture-url').value.trim(),
     };
+    const pictureFile = document.getElementById('artist-picture-file').files[0];
     try {
-      const data = await api(`/api/artists/${currentArtist.id}`, {
+      let data = await api(`/api/artists/${currentArtist.id}`, {
         method: 'PUT',
         body: JSON.stringify(payload),
       });
+      if (pictureFile) {
+        data = await uploadArtistPicture(currentArtist.id, pictureFile);
+        document.getElementById('artist-picture-file').value = '';
+      }
       currentArtist = data.item;
       fillArtistForm(data.item);
       renderWorks(data.works || []);
-      showAlert(artistDetailAlert, 'Artist saved.', 'ok');
+      showAlert(artistDetailAlert, pictureFile ? 'Artist and picture saved.' : 'Artist saved.', 'ok');
     } catch (err) {
       showAlert(artistDetailAlert, err.message, 'error');
     }
   });
 
-  artistPictureForm.addEventListener('submit', async (event) => {
-    event.preventDefault();
+  artistPictureUploadBtn.addEventListener('click', async () => {
     if (!currentArtist) return;
     hideAlert(artistDetailAlert);
     const fileInput = document.getElementById('artist-picture-file');
@@ -499,13 +563,8 @@
       showAlert(artistDetailAlert, 'Choose a picture file first.', 'error');
       return;
     }
-    const formData = new FormData();
-    formData.append('picture', fileInput.files[0]);
     try {
-      const data = await api(`/api/artists/${currentArtist.id}/picture`, {
-        method: 'POST',
-        body: formData,
-      });
+      const data = await uploadArtistPicture(currentArtist.id, fileInput.files[0]);
       currentArtist = data.item;
       fillArtistForm(data.item);
       fileInput.value = '';
