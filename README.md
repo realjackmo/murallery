@@ -23,6 +23,16 @@ Landing page copy, layout, and styles live in `index.html` (inline `<style>` + `
 - Sample article: `blog/eduardo-kobra/index.html` → https://murallery.com/blog/eduardo-kobra/
 - Wikimedia Commons photos for the Kobra piece live under `blog/eduardo-kobra/images/` with on-page credits.
 
+## Admin link (static Pages)
+
+Header **Admin** links to `/admin/` on all main pages. That path is a static placeholder on GitHub Pages:
+
+- `admin/index.html` → https://murallery.com/admin/
+- If `window.ADMIN_BASE` is set in `admin/config.js`, the page redirects to `{ADMIN_BASE}/login`
+- Otherwise it points to the local Express login at `http://localhost:3000/login`
+
+The Express app itself lives under `backend/` and is not served by Pages.
+
 ## Formspree waitlist ID
 
 The waitlist form in `index.html` posts to Formspree:
