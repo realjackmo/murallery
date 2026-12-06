@@ -4,7 +4,9 @@ Static waitlist landing page for [murallery.com](https://murallery.com), served 
 
 ## Backend (auth + admin)
 
-Node API and branded admin UI live in [`backend/`](./backend/). GitHub Pages cannot host it — run locally (or on any Node host). See [`backend/README.md`](./backend/README.md) for setup, env vars, Google OAuth, and waitlist/blog admin.
+Node API and branded admin UI live in [`backend/`](./backend/). GitHub Pages cannot host it. Deploy on **Render** free tier via repo-root [`render.yaml`](./render.yaml) (service `murallery-admin`, rootDir `backend`, `npm install` / `npm start`). See [`backend/README.md`](./backend/README.md) for env vars, Google OAuth, and the Jack deploy checklist.
+
+**SQLite on Render free is ephemeral** (`SQLITE_PATH=/tmp/murallery.sqlite`) — data may reset on redeploy/restart. Prefer that workable free setup until a paid disk or Postgres is needed.
 
 ```bash
 cd backend
@@ -28,10 +30,10 @@ Landing page copy, layout, and styles live in `index.html` (inline `<style>` + `
 Static placeholder only (no header/nav links on the public site):
 
 - `admin/index.html` → https://murallery.com/admin/
-- If `window.ADMIN_BASE` is set in `admin/config.js`, the page redirects to `{ADMIN_BASE}/login`
-- Otherwise it points to the local Express login at `http://localhost:3000/login`
+- `admin/config.js` sets `window.ADMIN_BASE` to the Render URL (`https://murallery-admin.onrender.com`); the page redirects to `{ADMIN_BASE}/login`
+- Override or clear `ADMIN_BASE` for local-only work (fallback `http://localhost:3000/login`)
 
-The Express app itself lives under `backend/` and is not served by Pages.
+The Express app itself lives under `backend/` (Render), not Pages.
 
 ## Formspree waitlist ID
 
