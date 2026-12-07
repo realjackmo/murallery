@@ -377,9 +377,14 @@
       var button = form.querySelector('button[type="submit"]');
       var emailInput = form.querySelector('input[name="email"]');
       var honeypot = form.querySelector('input[name="_gotcha"]');
-      var WAITLIST_URL =
-        (window.MURALLERY_WAITLIST_URL || form.getAttribute("action") || "").trim() ||
-        "https://murallery-j0sv.onrender.com/api/waitlist";
+      var DEFAULT_WAITLIST_URL = "https://murallery-j0sv.onrender.com/api/waitlist";
+
+      function waitlistUrl() {
+        return (
+          (window.MURALLERY_WAITLIST_URL || form.getAttribute("action") || "").trim() ||
+          DEFAULT_WAITLIST_URL
+        );
+      }
 
       function setStatus(message) {
         statusEl.textContent = message || "";
@@ -410,7 +415,7 @@
         button.disabled = true;
         setStatus("");
 
-        fetch(WAITLIST_URL, {
+        fetch(waitlistUrl(), {
           method: "POST",
           headers: {
             Accept: "application/json",
