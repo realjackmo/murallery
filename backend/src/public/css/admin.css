@@ -329,12 +329,12 @@ a:focus-visible {
 .admin-card {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  justify-content: center;
   background: var(--concrete);
   border: 2px solid var(--ink);
   padding: 22px 20px;
   text-decoration: none;
-  min-height: 140px;
+  min-height: 96px;
 }
 
 .admin-card h2 {
@@ -345,20 +345,9 @@ a:focus-visible {
   letter-spacing: -0.02em;
 }
 
-.admin-card p {
-  margin: 0;
-  color: var(--stone);
-  font-size: 14px;
-  line-height: 1.45;
-}
-
 .admin-card:hover {
   background: var(--ink);
   color: var(--pink);
-}
-
-.admin-card:hover p {
-  color: var(--muted-light);
 }
 
 .admin-secondary {

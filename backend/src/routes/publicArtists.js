@@ -378,13 +378,8 @@ function createPublicArtistsRouter(db) {
     const countLabel = filtered ? `${visible} of ${total} artists` : `${total} artists`;
 
     const body = `
-<nav class="list-crumbs" aria-label="Breadcrumb"><ol class="breadcrumb">
-  <li><a href="/admin">Admin</a></li>
-  <li><span aria-current="page">Artists</span></li>
-</ol></nav>
 <div class="list-hero">
   <h1>Artists</h1>
-  <p>Street artists and the walls they've painted, from Bushwick to Tbilisi.</p>
 </div>
 <form class="filters" id="artist-filters" method="get" action="/artists" role="search">
   <div class="filter-row">
@@ -655,14 +650,7 @@ function createPublicArtistsRouter(db) {
 </section>`;
 
     const body = `
-<div class="crumb-row">
-  <nav aria-label="Breadcrumb"><ol class="breadcrumb">
-    <li><a href="/admin">Admin</a></li>
-    <li><a href="/artists">Artists</a></li>
-    <li><span aria-current="page">${escapeHtml(artist.name)}</span></li>
-  </ol></nav>
-  ${editLink}
-</div>
+${editLink ? `<div class="crumb-row">${editLink}</div>` : ''}
 <article class="artist-page">
   <div class="artist-card-full">
     <div class="profile">
