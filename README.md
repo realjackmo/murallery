@@ -21,7 +21,7 @@ Landing page copy, layout, and styles live in `index.html` (inline `<style>` + `
 
 ## Blog / Journal
 
-Static post list at `blog/index.html` → https://murallery.com/blog/. Rows are plain HTML (works with JS off); search, sort, and author filter are progressive enhancement in `blog/blog-list.js`.
+Journal landing page at `blog/index.html` → https://murallery.com/blog/: intro + preview cards that link into each post (no searchable table).
 
 Posts:
 
@@ -34,11 +34,11 @@ Posts:
 1. Copy `blog/welcome/` to `blog/<new-slug>/` and write the article.
 2. In its `<head>`, set: `<title>`, `og:title`, `og:url`, `description`, `author`, `article:published_time`, and optional `article:tag` lines.
 3. Set the visible byline, e.g. `Dec 8, 2026 · @Jack Molchanov`, and the breadcrumb's last item.
-4. Rebuild the index and commit `blog/index.html` with the post:
+4. Rebuild the index cards and commit `blog/index.html` with the post:
 
 ```bash
-node scripts/build-blog-index.mjs          # rewrites blog/index.html
-node scripts/build-blog-index.mjs --check  # exits 1 if the list is out of date (CI)
+node scripts/build-blog-index.mjs          # rewrites post cards in blog/index.html
+node scripts/build-blog-index.mjs --check  # exits 1 if the cards are out of date (CI)
 ```
 
 Drafts: add `<meta name="robots" content="noindex">` (or name the folder `_…`) to leave a post out of the list. Public headers show Home + Blog/Journal only (no Artists or Login); Artists stay reachable via admin / direct URL.

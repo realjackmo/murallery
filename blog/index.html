@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Murallery Journal · All posts</title>
-  <meta name="description" content="Stories behind the pins: artists, walls and scenes from the Murallery map. Search and sort every Journal post.">
+  <title>Murallery Journal · Blog</title>
+  <meta name="description" content="Stories behind the pins — artists, walls and scenes from the Murallery map.">
   <meta name="theme-color" content="#FF8EC2">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="canonical" href="https://murallery.com/blog/">
-  <meta property="og:title" content="Murallery Journal">
-  <meta property="og:description" content="Stories behind the pins: artists, walls and scenes from the Murallery map.">
+  <meta property="og:title" content="Murallery Journal · Blog">
+  <meta property="og:description" content="Stories behind the pins — artists, walls and scenes from the Murallery map.">
   <meta property="og:image" content="https://murallery.com/og.png">
   <meta property="og:url" content="https://murallery.com/blog/">
   <meta name="twitter:card" content="summary_large_image">
@@ -22,127 +22,167 @@
       --pink:#FF8EC2;
       --ink:#16161A;
       --concrete:#F5F2EC;
-      --paper:#FFFFFF;
       --stone:#5A5650;
       --card:#202026;
       --muted-light:#CFCAC1;
     }
     *,*::before,*::after{box-sizing:border-box}
-    body{margin:0;font-family:Inter,system-ui,sans-serif;color:var(--ink);background:var(--paper);-webkit-font-smoothing:antialiased}
+    body{
+      margin:0;
+      font-family:Inter,system-ui,sans-serif;
+      color:var(--ink);
+      background:var(--pink);
+      -webkit-font-smoothing:antialiased;
+      text-rendering:optimizeLegibility;
+    }
     img,svg{display:block;max-width:100%}
     a{color:inherit}
-    .wrap{width:min(1200px,100%);margin-inline:auto;padding-inline:clamp(20px,5vw,56px)}
-
-    /* Header */
-    .site-header{padding-block:22px;border-bottom:1px solid rgba(22,22,26,.08)}
-    .site-header .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px}
-    .brand{display:inline-flex;align-items:center;gap:10px;text-decoration:none}
+    .wrap{
+      width:min(1200px,100%);
+      margin-inline:auto;
+      padding-inline:clamp(20px,5vw,56px);
+    }
+    .site-header{padding-block:22px}
+    .site-header .wrap{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:16px;
+    }
+    .brand{
+      display:inline-flex;
+      align-items:center;
+      gap:10px;
+      text-decoration:none;
+      color:var(--ink);
+    }
     .brand svg{width:26px;height:auto;flex-shrink:0}
-    .brand span{font-family:Unbounded,sans-serif;font-weight:800;font-size:20px;letter-spacing:-0.03em;line-height:1}
-    .header-nav{display:flex;align-items:center;gap:clamp(14px,3vw,28px)}
-    .header-nav a{font-weight:600;font-size:13px;letter-spacing:.18em;text-transform:uppercase;text-decoration:none;white-space:nowrap;border-bottom:2px solid transparent;padding-bottom:2px}
+    .brand span{
+      font-family:Unbounded,sans-serif;
+      font-weight:800;
+      font-size:20px;
+      letter-spacing:-0.03em;
+      line-height:1;
+    }
+    .header-nav{
+      display:flex;
+      align-items:center;
+      gap:clamp(14px,3vw,28px);
+    }
+    .header-nav a{
+      font-family:Inter,sans-serif;
+      font-weight:600;
+      font-size:13px;
+      letter-spacing:.18em;
+      text-transform:uppercase;
+      color:var(--ink);
+      text-decoration:none;
+      white-space:nowrap;
+      border-bottom:2px solid transparent;
+      padding-bottom:2px;
+    }
     .header-nav a[aria-current="page"]{border-bottom-color:var(--ink)}
-    .header-nav a:hover{border-bottom-color:var(--ink)}
-    a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
-
-    /* Breadcrumb */
-    .breadcrumb{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:0;padding:0;list-style:none;font-size:14px;font-weight:600}
-    .breadcrumb li{display:inline-flex;align-items:center;gap:10px}
-    .breadcrumb li+li::before{content:"›";font-size:18px;line-height:1;opacity:.6}
-    .breadcrumb a{text-decoration:none;border-bottom:2px solid var(--ink)}
-    .breadcrumb [aria-current="page"]{color:var(--stone)}
-
-    /* Hero (pink band, like the Artists page) */
-    .hero{background:var(--pink);padding-block:clamp(22px,4vw,36px) clamp(32px,5vw,56px)}
-    .hero-row{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 32px;margin-top:clamp(20px,3vw,32px)}
-    .eyebrow{margin:0 0 10px;font:600 13px/1.2 Inter,system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase}
-    .hero h1{margin:0;font-family:Unbounded,sans-serif;font-weight:800;font-size:clamp(48px,10vw,112px);line-height:.9;letter-spacing:-0.04em}
-    .hero .lede{margin:0;max-width:36rem;font-size:clamp(16px,1.4vw,18px);line-height:1.55}
-    .hero .lede a{font-weight:600}
-
-    /* Controls */
-    .page{padding-block:clamp(24px,4vw,40px) clamp(64px,9vw,120px)}
-    .filters{margin:0 0 22px}
-    .m-search{position:relative;display:flex;align-items:center;flex:1 1 320px;min-width:0;height:46px;background:var(--concrete);border:3px solid var(--ink)}
-    .m-search__icon{width:20px;height:20px;margin-left:14px;flex:none}
-    .m-search input{flex:1;min-width:0;height:100%;border:0;background:transparent;outline:none;font:500 16px/1.2 Inter,system-ui,sans-serif;color:var(--ink);padding:0 12px}
-    .m-search input::placeholder{color:#6f6b66}
-    .m-search input::-webkit-search-cancel-button{display:none}
-    .m-search:focus-within{box-shadow:4px 4px 0 var(--ink)}
-    .m-search__clear{flex:none;width:30px;height:30px;margin-right:8px;border:0;background:var(--ink);color:var(--pink);font:700 20px/1 Inter,system-ui,sans-serif;cursor:pointer}
-    .m-search__hint{flex:none;margin-right:12px;padding:0 7px;border:2px solid var(--ink);font:600 13px Inter,system-ui,sans-serif}
-    .m-search:focus-within .m-search__hint,.m-search.has-value .m-search__hint{display:none}
-    .visually-hidden{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-
-    .filter-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px}
-    .filter-group{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-    .filter-label{font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase}
-    .select-wrap{position:relative}
-    .select-wrap select{appearance:none;-webkit-appearance:none;height:46px;min-width:180px;padding:0 44px 0 18px;border:3px solid var(--ink);border-radius:0;background:var(--concrete);color:var(--ink);font:600 16px Inter,system-ui,sans-serif;cursor:pointer}
-    .select-wrap::after{content:"";position:absolute;right:18px;top:50%;width:9px;height:9px;border-right:3px solid var(--ink);border-bottom:3px solid var(--ink);transform:translateY(-70%) rotate(45deg);pointer-events:none}
-    .filter-apply{height:46px;padding:0 22px;border:0;background:var(--ink);color:var(--pink);font:600 15px Inter,system-ui,sans-serif;cursor:pointer}
-    .js .filter-apply{display:none}
-
-    /* Table panel */
-    .table-panel{background:var(--concrete);border:3px solid var(--ink);padding:clamp(14px,3vw,32px)}
-    .results-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px;font-size:16px;font-weight:600}
-    .clear-filters{border:0;background:none;padding:0;font:600 15px Inter,system-ui,sans-serif;color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
-    .clear-filters[hidden]{display:none}
-
-    .posts-table{width:100%;border-collapse:collapse}
-    .posts-table th{padding:12px 16px;text-align:left;font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--stone);border-bottom:2px solid var(--ink);white-space:nowrap}
-    .posts-table th.num,.posts-table td.num{text-align:right}
-    .posts-table th button{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
-    .posts-table th button::after{content:"↕";opacity:.35;font-size:11px}
-    .posts-table th[aria-sort="ascending"] button::after{content:"↑";opacity:1}
-    .posts-table th[aria-sort="descending"] button::after{content:"↓";opacity:1}
-    .posts-table th button:focus-visible{outline:2px solid var(--ink);outline-offset:4px}
-    .posts-table td{padding:16px;border-bottom:1px solid rgba(22,22,26,.18);vertical-align:top;font-size:16px}
-    .posts-table tbody tr{cursor:pointer}
-    .posts-table tbody tr:hover{background:#fff}
-    .posts-table tbody tr[hidden]{display:none}
-    .col-date{white-space:nowrap;font-weight:600;width:1%}
-    .col-date time{display:inline-block;padding-top:3px}
-    .col-title a{font-family:Unbounded,sans-serif;font-weight:600;font-size:19px;line-height:1.25;letter-spacing:-0.01em;text-decoration:none}
-    .col-title a:hover{text-decoration:underline;text-underline-offset:3px}
-    .excerpt{margin:6px 0 0;max-width:62ch;font-size:15px;line-height:1.5;color:var(--stone)}
-    .tags{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0;padding:0;list-style:none}
-    .tags li{padding:2px 10px;border:2px solid var(--ink);font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase}
-    .col-author{white-space:nowrap;width:1%}
-    .author{display:inline-flex;align-items:center;gap:10px;font-weight:600}
-    .avatar{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--ink);color:var(--pink);font:800 12px Unbounded,sans-serif}
-    .col-read{white-space:nowrap;color:var(--stone);width:1%}
-    td.col-read{padding-top:19px}
-    .no-posts{margin:16px 0 0;padding:28px;border:3px dashed var(--ink);font-size:18px}
-    .no-posts[hidden]{display:none}
-
-    /* Footer */
-    .site-footer{background:var(--ink);border-top:1px solid #2A2A30;padding-block:28px;font-size:14px;color:var(--muted-light)}
-    .site-footer .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px}
-    .site-footer a{color:var(--muted-light);text-decoration:none}
+    .header-nav a:hover,
     .site-footer a:hover{text-decoration:underline}
-
-    @media (max-width:900px){.col-read{display:none}}
-    @media (max-width:640px){
-      .header-nav a{font-size:12px;letter-spacing:.1em}
-      .m-search{flex-basis:100%}
-      .m-search__hint{display:none}
-      .filter-group{width:100%}
-      .select-wrap,.select-wrap select{width:100%}
-      .posts-table thead{display:none}
-      .posts-table,.posts-table tbody{display:block}
-      .posts-table tbody tr{display:grid;grid-template-columns:1fr auto;gap:8px 12px;padding:16px 4px;border-bottom:1px solid rgba(22,22,26,.18)}
-      .posts-table td{display:block;padding:0;border:0;width:auto}
-      .col-title{grid-column:1/-1;grid-row:2}
-      .col-date{grid-column:1;grid-row:1;font-size:13px;color:var(--stone)}
-      .col-author{grid-column:2;grid-row:1;font-size:13px}
-      .avatar{width:26px;height:26px;font-size:10px}
-      .col-title a{font-size:17px}
-      .posts-table td.col-read{display:block;grid-column:1/-1;grid-row:3;text-align:left;padding:0;font-size:13px}
-      .posts-table td.col-read::after{content:" read"}
+    .brand:focus-visible,
+    .header-nav a:focus-visible,
+    .post-card:focus-visible,
+    .site-footer a:focus-visible{
+      outline:3px solid var(--ink);
+      outline-offset:3px;
+    }
+    .page{
+      padding-block:clamp(32px,6vw,72px) clamp(64px,9vw,120px);
+    }
+    .eyebrow{
+      margin:0 0 16px;
+      font:600 13px/1.2 Inter,system-ui,sans-serif;
+      letter-spacing:.18em;
+      text-transform:uppercase;
+    }
+    .page h1{
+      margin:0 0 18px;
+      max-width:18ch;
+      font-family:Unbounded,sans-serif;
+      font-weight:800;
+      font-size:clamp(36px,6vw,72px);
+      line-height:1.05;
+      letter-spacing:-0.03em;
+    }
+    .intro{
+      max-width:720px;
+    }
+    .intro p{
+      margin:0;
+      font-size:clamp(17px,1.35vw,20px);
+      line-height:1.55;
+    }
+    .posts{
+      margin-top:clamp(40px,6vw,72px);
+      display:grid;
+      gap:24px;
+    }
+    .posts h2{
+      margin:0;
+      font-family:Unbounded,sans-serif;
+      font-weight:800;
+      font-size:clamp(22px,3vw,28px);
+      letter-spacing:-0.03em;
+    }
+    .post-card{
+      display:block;
+      text-decoration:none;
+      background:var(--ink);
+      color:var(--concrete);
+      border-radius:24px;
+      padding:clamp(28px,4vw,36px);
+      max-width:760px;
+    }
+    .post-card .meta{
+      margin:0 0 12px;
+      font:600 12px/1.2 Inter,system-ui,sans-serif;
+      letter-spacing:.16em;
+      text-transform:uppercase;
+      color:var(--pink);
+    }
+    .post-card h3{
+      margin:0 0 12px;
+      font-family:Unbounded,sans-serif;
+      font-weight:600;
+      font-size:clamp(22px,3vw,28px);
+      line-height:1.2;
+      letter-spacing:-0.02em;
+      color:var(--pink);
+    }
+    .post-card p{
+      margin:0;
+      font-size:17px;
+      line-height:1.55;
+      color:var(--muted-light);
+    }
+    .site-footer{
+      background:var(--ink);
+      border-top:1px solid #2A2A30;
+      padding-block:28px;
+      font-size:14px;
+      color:var(--muted-light);
+    }
+    .site-footer .wrap{
+      display:flex;
+      flex-wrap:wrap;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px 24px;
+    }
+    .site-footer a{
+      color:var(--muted-light);
+      text-decoration:none;
+    }
+    @media (max-width:480px){
+      .header-nav{gap:14px}
+      .header-nav a{font-size:12px;letter-spacing:.08em}
     }
   </style>
-  <script src="/blog/blog-list.js" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -154,88 +194,37 @@
         </svg>
         <span>murallery</span>
       </a>
-      <nav class="header-nav" aria-label="Main">
+      <nav class="header-nav" aria-label="Primary">
         <a href="/">Home</a>
         <a href="/blog/" aria-current="page">Journal</a>
       </nav>
     </div>
   </header>
 
-  <section class="hero">
-    <div class="wrap">
-      <nav aria-label="Breadcrumb"><ol class="breadcrumb">
-        <li><a href="/">Home</a></li>
-        <li><span aria-current="page">Journal</span></li>
-      </ol></nav>
-      <div class="hero-row">
-        <div>
-          <p class="eyebrow">Murallery Journal</p>
-          <h1>Journal</h1>
-        </div>
-        <p class="lede">The Journal is where we tell the stories behind the pins. Each article profiles one artist or one scene, walks through the works worth travelling for, and links every piece back to its spot on the map. Some posts cover legends whose walls are protected and restored. Others cover the street, where a piece can be buffed overnight, so we date everything and mark what is gone.</p>
-      </div>
-    </div>
-  </section>
-
   <main class="page">
     <div class="wrap">
-      <form class="filters" id="post-filters" method="get" action="/blog/" role="search">
-        <div class="filter-row">
-          <div class="m-search">
-            <label for="post-search" class="visually-hidden">Search posts</label>
-            <svg class="m-search__icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.5"/><line x1="15.5" y1="15.5" x2="21" y2="21" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
-            <input id="post-search" name="q" type="search" autocomplete="off" spellcheck="false" placeholder="Search by title, artist, city or author">
-            <button type="button" class="m-search__clear" aria-label="Clear search" hidden>×</button>
-            <kbd class="m-search__hint" aria-hidden="true">/</kbd>
-          </div>
-          <div class="filter-group">
-            <label class="filter-label" for="post-sort">Sort</label>
-            <span class="select-wrap"><select id="post-sort" name="sort">
-              <option value="newest">Newest first</option>
-              <option value="oldest">Oldest first</option>
-              <option value="title-az">Title A–Z</option>
-              <option value="title-za">Title Z–A</option>
-              <option value="author-az">Author A–Z</option>
-              <option value="shortest">Shortest read</option>
-            </select></span>
-          </div>
-          <div class="filter-group">
-            <label class="filter-label" for="post-author">Author</label>
-            <span class="select-wrap"><select id="post-author" name="author"><!-- AUTHORS:START --><option value="">All authors (2)</option><option value="Jack Molchanov">Jack Molchanov (2)</option><!-- AUTHORS:END --></select></span>
-          </div>
-          <button class="filter-apply" type="submit">Apply</button>
-        </div>
-      </form>
+      <p class="eyebrow">Murallery Journal</p>
+      <h1>Journal</h1>
 
-      <div class="table-panel">
-        <div class="results-bar">
-          <span id="post-count" aria-live="polite"><!-- COUNT:START -->2 posts<!-- COUNT:END --></span>
-          <button type="button" class="clear-filters" id="clear-filters" hidden>Reset</button>
-        </div>
-        <table class="posts-table">
-          <thead><tr>
-            <th data-col="date" aria-sort="descending"><button type="button">Date</button></th>
-            <th data-col="title" aria-sort="none"><button type="button">Title</button></th>
-            <th data-col="author" aria-sort="none"><button type="button">Author</button></th>
-            <th class="num col-read" data-col="minutes" aria-sort="none"><button type="button">Read</button></th>
-          </tr></thead>
-          <tbody><!-- POSTS:START -->
-          <tr class="post-row" data-href="/blog/eduardo-kobra/" data-date="2026-12-01" data-title="Eduardo Kobra: the man who paints history in technicolor" data-author="Jack Molchanov" data-minutes="8" data-search="Eduardo Kobra: the man who paints history in technicolor Eduardo Kobra takes black-and-white history and repaints it in prisms of colour, at the scale of whole buildings — with walls in New York and around the world. Jack Molchanov Artists New York São Paulo">
-            <td class="col-date"><time datetime="2026-12-01">Dec 1, 2026</time></td>
-            <td class="col-title"><a href="/blog/eduardo-kobra/">Eduardo Kobra: the man who paints history in technicolor</a><p class="excerpt">Eduardo Kobra takes black-and-white history and repaints it in prisms of colour, at the scale of whole buildings — with walls in New York and around the world.</p><ul class="tags"><li>Artists</li><li>New York</li><li>São Paulo</li></ul></td>
-            <td class="col-author"><span class="author"><span class="avatar" aria-hidden="true">JM</span>Jack Molchanov</span></td>
-            <td class="col-read num">8 min</td>
-          </tr>
-          <tr class="post-row" data-href="/blog/welcome/" data-date="2026-12-01" data-title="Welcome to the Murallery Journal" data-author="Jack Molchanov" data-minutes="1" data-search="Welcome to the Murallery Journal Why we started the Journal: the stories behind the pins on the Murallery map, starting in New York. Jack Molchanov Murallery">
-            <td class="col-date"><time datetime="2026-12-01">Dec 1, 2026</time></td>
-            <td class="col-title"><a href="/blog/welcome/">Welcome to the Murallery Journal</a><p class="excerpt">Why we started the Journal: the stories behind the pins on the Murallery map, starting in New York.</p><ul class="tags"><li>Murallery</li></ul></td>
-            <td class="col-author"><span class="author"><span class="avatar" aria-hidden="true">JM</span>Jack Molchanov</span></td>
-            <td class="col-read num">1 min</td>
-          </tr>
-          <!-- POSTS:END --></tbody>
-        </table>
-        <p class="no-posts" id="no-posts" hidden>No posts match your search. Try an artist's name or a city.</p>
+      <div class="intro">
+        <p>The Journal is where we tell the stories behind the pins. Each article profiles one artist or one scene, walks through the works worth travelling for, and links every piece back to its spot on the map. Some posts cover legends whose walls are protected and restored. Others cover the street, where a piece can be buffed overnight, so we date everything and mark what is gone.</p>
       </div>
+
+      <section class="posts" aria-labelledby="latest-heading">
+        <h2 id="latest-heading">Latest</h2>
+        <!-- POSTS:START -->
+        <a class="post-card" href="/blog/eduardo-kobra/">
+          <p class="meta">Dec 1, 2026</p>
+          <h3>Eduardo Kobra: the man who paints history in technicolor</h3>
+          <p>Eduardo Kobra takes black-and-white history and repaints it in prisms of colour, at the scale of whole buildings — with walls in New York and around the world.</p>
+        </a>
+        <a class="post-card" href="/blog/welcome/">
+          <p class="meta">Dec 1, 2026</p>
+          <h3>Welcome to the Murallery Journal</h3>
+          <p>Why we started the Journal: the stories behind the pins on the Murallery map, starting in New York.</p>
+        </a>
+        <!-- POSTS:END -->
+      </section>
     </div>
   </main>
 
