@@ -5,6 +5,8 @@
 
   const waitlistBody = document.getElementById('waitlist-body');
   const waitlistEmpty = document.getElementById('waitlist-empty');
+  const waitlistSearchEmpty = document.getElementById('waitlist-search-empty');
+  const waitlistListSearch = document.getElementById('waitlist-list-search');
   const waitlistAlert = document.getElementById('waitlist-alert');
   const waitlistModal = document.getElementById('waitlist-modal');
   const waitlistForm = document.getElementById('waitlist-form');
@@ -12,6 +14,8 @@
 
   const blogBody = document.getElementById('blog-body');
   const blogEmpty = document.getElementById('blog-empty');
+  const blogSearchEmpty = document.getElementById('blog-search-empty');
+  const blogListSearch = document.getElementById('blog-list-search');
   const blogAlert = document.getElementById('blog-alert');
   const blogModal = document.getElementById('blog-modal');
   const blogForm = document.getElementById('blog-form');
@@ -126,16 +130,54 @@
     userEmailEl.textContent = data.user.email;
   }
 
+  function filterWaitlistList() {
+    const query = (waitlistListSearch && waitlistListSearch.value.trim().toLowerCase()) || '';
+    const rows = Array.from(waitlistBody.querySelectorAll('tr'));
+    let visible = 0;
+    for (const row of rows) {
+      const haystack = (row.getAttribute('data-search') || '').toLowerCase();
+      const match = !query || haystack.includes(query);
+      row.hidden = !match;
+      if (match) visible += 1;
+    }
+    const hasRows = rows.length > 0;
+    waitlistEmpty.classList.toggle('hidden', hasRows);
+    if (waitlistSearchEmpty) {
+      waitlistSearchEmpty.classList.toggle('hidden', !hasRows || visible > 0 || !query);
+    }
+  }
+
+  function filterBlogList() {
+    const query = (blogListSearch && blogListSearch.value.trim().toLowerCase()) || '';
+    const rows = Array.from(blogBody.querySelectorAll('tr'));
+    let visible = 0;
+    for (const row of rows) {
+      const haystack = (row.getAttribute('data-search') || '').toLowerCase();
+      const match = !query || haystack.includes(query);
+      row.hidden = !match;
+      if (match) visible += 1;
+    }
+    const hasRows = rows.length > 0;
+    blogEmpty.classList.toggle('hidden', hasRows);
+    if (blogSearchEmpty) {
+      blogSearchEmpty.classList.toggle('hidden', !hasRows || visible > 0 || !query);
+    }
+  }
+
   async function loadWaitlist() {
     const data = await api('/api/waitlist');
     waitlistBody.innerHTML = '';
     if (!data.items.length) {
       waitlistEmpty.classList.remove('hidden');
+      if (waitlistSearchEmpty) waitlistSearchEmpty.classList.add('hidden');
+      filterWaitlistList();
       return;
     }
     waitlistEmpty.classList.add('hidden');
     for (const item of data.items) {
       const tr = document.createElement('tr');
+      const searchBits = [item.email, item.source, item.notes].filter(Boolean).join(' ');
+      tr.setAttribute('data-search', searchBits);
       tr.innerHTML = `
         <td>${escapeHtml(item.email)}</td>
         <td><span class="badge">${escapeHtml(item.source)}</span></td>
@@ -147,6 +189,7 @@
         </div></td>`;
       waitlistBody.appendChild(tr);
     }
+    filterWaitlistList();
   }
 
   async function loadBlog() {
@@ -154,11 +197,16 @@
     blogBody.innerHTML = '';
     if (!data.items.length) {
       blogEmpty.classList.remove('hidden');
+      if (blogSearchEmpty) blogSearchEmpty.classList.add('hidden');
+      filterBlogList();
       return;
     }
     blogEmpty.classList.add('hidden');
     for (const item of data.items) {
       const tr = document.createElement('tr');
+      const statusLabel = item.published ? 'published' : 'draft';
+      const searchBits = [item.title, item.slug, statusLabel].filter(Boolean).join(' ');
+      tr.setAttribute('data-search', searchBits);
       const status = item.published
         ? '<span class="badge badge-on">Published</span>'
         : '<span class="badge badge-off">Draft</span>';
@@ -173,6 +221,7 @@
         </div></td>`;
       blogBody.appendChild(tr);
     }
+    filterBlogList();
   }
 
   function showArtistsList() {
@@ -416,9 +465,17 @@
 
   if (page === 'waitlist') {
     document.getElementById('add-waitlist-btn').addEventListener('click', () => openWaitlistEditor(null));
+    if (waitlistListSearch) {
+      waitlistListSearch.addEventListener('input', filterWaitlistList);
+      waitlistListSearch.addEventListener('search', filterWaitlistList);
+    }
   }
   if (page === 'blog') {
     document.getElementById('add-post-btn').addEventListener('click', () => openBlogEditor(null));
+    if (blogListSearch) {
+      blogListSearch.addEventListener('input', filterBlogList);
+      blogListSearch.addEventListener('search', filterBlogList);
+    }
   }
 
   function resetArtistCreateForm() {

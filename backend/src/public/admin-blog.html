@@ -50,6 +50,10 @@
           </div>
         </div>
         <div id="blog-alert" class="alert hidden" role="status"></div>
+        <div class="admin-list-search">
+          <label class="sr-only" for="blog-list-search">Search posts</label>
+          <input id="blog-list-search" type="search" placeholder="Search posts" autocomplete="off" spellcheck="false">
+        </div>
         <div class="table-wrap">
           <table class="data" id="blog-table">
             <thead>
@@ -64,6 +68,7 @@
             <tbody id="blog-body"></tbody>
           </table>
           <div id="blog-empty" class="empty hidden">No posts yet.</div>
+          <div id="blog-search-empty" class="empty hidden">No posts match that search.</div>
         </div>
       </section>
     </div>

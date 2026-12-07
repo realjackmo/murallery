@@ -607,11 +607,11 @@ table.data .muted {
   gap: 14px;
 }
 
-.artists-admin-search {
+.admin-list-search {
   margin: 0 0 14px;
 }
 
-.artists-admin-search input {
+.admin-list-search input {
   width: min(360px, 100%);
   border: 2px solid var(--ink);
   background: #fff;
@@ -621,12 +621,14 @@ table.data .muted {
   padding: 10px 12px;
 }
 
-.artists-admin-search input:focus {
+.admin-list-search input:focus {
   outline: 3px solid rgba(22, 22, 26, 0.15);
   outline-offset: 2px;
 }
 
-#artists-body tr[hidden] {
+#artists-body tr[hidden],
+#waitlist-body tr[hidden],
+#blog-body tr[hidden] {
   display: none;
 }
 

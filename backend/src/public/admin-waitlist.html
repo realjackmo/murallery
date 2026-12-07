@@ -50,6 +50,10 @@
           </div>
         </div>
         <div id="waitlist-alert" class="alert hidden" role="status"></div>
+        <div class="admin-list-search">
+          <label class="sr-only" for="waitlist-list-search">Search emails</label>
+          <input id="waitlist-list-search" type="search" placeholder="Search emails" autocomplete="off" spellcheck="false">
+        </div>
         <div class="table-wrap">
           <table class="data" id="waitlist-table">
             <thead>
@@ -64,6 +68,7 @@
             <tbody id="waitlist-body"></tbody>
           </table>
           <div id="waitlist-empty" class="empty hidden">No waitlist emails yet.</div>
+          <div id="waitlist-search-empty" class="empty hidden">No emails match that search.</div>
         </div>
       </section>
     </div>
