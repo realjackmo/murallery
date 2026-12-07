@@ -178,7 +178,7 @@ function createDb(options = {}) {
   if (options.seedArtists !== false) {
     seedArtistsFromCsv(db, options.seedArtistsOptions || {});
   }
-  // Missing Journal posts → insert from repo blog/<slug>/index.html (no overwrite).
+  // Missing Blog posts → insert from repo blog/<slug>/index.html (no overwrite).
   if (options.seedBlog !== false) {
     seedBlogFromStatic(db, options.seedBlogOptions || {});
   }

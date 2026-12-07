@@ -76,7 +76,7 @@ This is intentional for Render free tier: ephemeral SQLite resets still recreate
 | Short bio | `short_bio` only (never append a “Read more: URL” line) |
 | Read more / Collection / Handle check | `notes` (admin only) |
 
-### Blog seed (static Journal → admin)
+### Blog seed (static Blog → admin)
 
 On boot, any `blog/<slug>/index.html` post that is **missing** from `blog_posts` is inserted as a published HTML post (Welcome, Eduardo Kobra, …). Existing slugs are never overwritten. Disable with `SEED_BLOG=0`. Optional `BLOG_SEED_DIR` / `SITE_URL` for path and asset rewriting.
 
@@ -128,9 +128,9 @@ See [`.env.example`](./.env.example). Required for a useful local run:
 | `BASE_URL` | e.g. `http://localhost:3000` — used for Google callback |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Optional until you enable Google |
 | `FORMSPREE_FORM_ID` | Docs / future import (`mjywnowo` on the live site) |
-| `SITE_URL` | Public site origin for header/breadcrumb Home + Journal links (default `https://murallery.com`) |
+| `SITE_URL` | Public site origin for brand/home links and blog asset URLs (default `https://murallery.com`) |
 | `SEED_ARTISTS` | Set `0` to skip artist CSV seed on boot |
-| `SEED_BLOG` | Set `0` to skip inserting missing Journal posts from `blog/` |
+| `SEED_BLOG` | Set `0` to skip inserting missing Blog posts from `blog/` |
 | `BLOG_SEED_DIR` | Optional override path to static blog folder |
 | `SITE_URL` | Public site origin for rewritten blog image URLs (default `https://murallery.com`) |
 | `SEED_WORKS` | Set `0` to seed artists only (skip works + photos) |

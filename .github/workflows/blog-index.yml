@@ -1,4 +1,4 @@
-name: Journal index is up to date
+name: Blog index is up to date
 on:
   pull_request:
     paths: ["blog/**", "scripts/build-blog-index.mjs"]

@@ -191,7 +191,7 @@ function layout({ title, body, description, scripts, wrapClass, currentNav }) {
   const wrap = wrapClass || 'wrap';
   const artistsCurrent = currentNav === 'artists' ? ' aria-current="page"' : '';
   // Artists HTML is admin-only (requireAdmin on the router). Nav links the admin sections;
-  // public murallery.com chrome stays Home + Blog only and does not link here.
+  // public murallery.com chrome stays Blog-only (brand links home) and does not link here.
   return `<!DOCTYPE html>
 <html lang="en">
 <head>

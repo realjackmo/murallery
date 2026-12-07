@@ -19,9 +19,9 @@ npm run dev
 
 Landing page copy, layout, and styles live in `index.html` (inline `<style>` + `<script>`). Update the hero, “what it is” cards, or footer there.
 
-## Blog / Journal
+## Blog
 
-Journal landing page at `blog/index.html` → https://murallery.com/blog/: intro + preview cards that link into each post (no searchable table).
+Blog landing page at `blog/index.html` → https://murallery.com/blog/: intro + preview cards that link into each post (no searchable table).
 
 Posts:
 
@@ -41,7 +41,7 @@ node scripts/build-blog-index.mjs          # rewrites post cards in blog/index.h
 node scripts/build-blog-index.mjs --check  # exits 1 if the cards are out of date (CI)
 ```
 
-Drafts: add `<meta name="robots" content="noindex">` (or name the folder `_…`) to leave a post out of the list. Public headers show Home + Blog/Journal only (no Artists or Login); Artists stay reachable via admin / direct URL.
+Drafts: add `<meta name="robots" content="noindex">` (or name the folder `_…`) to leave a post out of the list. Public headers show Blog only (brand/logo links home; no Home, Artists, or Login); Artists stay reachable via admin / direct URL.
 
 ## Admin (static Pages placeholder)
 
