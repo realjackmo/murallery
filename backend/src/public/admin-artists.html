@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Manage artists · Murallery Admin</title>
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#FF8EC2">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Unbounded:wght@600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body data-page="artists">
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="/admin" aria-label="Murallery admin">
+        <svg viewBox="0 0 100 110" aria-hidden="true">
+          <path d="M50 6C29 6 14 21 14 41c0 24 36 55 36 55s36-31 36-55C86 21 71 6 50 6Z" fill="#16161A"/>
+          <path d="M34 54V30l16 15 16-15v24" fill="none" stroke="#FF8EC2" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>Murallery</span>
+      </a>
+      <nav class="admin-nav" aria-label="Admin">
+        <a href="/admin/waitlist">Waiting list</a>
+        <a href="/admin/blog">Blog</a>
+        <a href="/artists">Artists</a>
+      </nav>
+      <div class="header-meta">
+        <span class="user-email" id="user-email"></span>
+        <button type="button" id="logout-btn">Log out</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="admin-main">
+    <div class="wrap">
+      <div class="admin-hero">
+        <h1>Manage artists</h1>
+        <p>Edit profiles, works, and photos. <a href="/artists">Open the browse &amp; filter list</a> (admin only).</p>
+      </div>
+
+      <section class="panel" id="panel-artists">
+        <div id="artists-list-view">
+          <div class="panel-head">
+            <div>
+              <h2>Artists</h2>
+              <p>CRUD for artists and mural works. Browse/filter list at <code>/artists</code> (admin only).</p>
+            </div>
+            <div class="toolbar">
+              <a class="btn btn-secondary" href="/api/artists/export/artists.csv">Export artists.csv</a>
+              <a class="btn btn-secondary" href="/api/artists/export/works.csv">Export works.csv</a>
+              <a class="btn btn-secondary" href="/api/artists/export/work_photos.csv">Export work_photos.csv</a>
+              <button class="btn" type="button" id="add-artist-btn">Add artist</button>
+            </div>
+          </div>
+          <div id="artists-alert" class="alert hidden" role="status"></div>
+          <div class="artists-admin-search">
+            <label class="sr-only" for="artists-list-search">Search artists by name</label>
+            <input id="artists-list-search" type="search" placeholder="Search artists by name" autocomplete="off" spellcheck="false">
+          </div>
+          <div class="table-wrap">
+            <table class="data" id="artists-table">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Origin</th>
+                  <th>Based in</th>
+                  <th>Status</th>
+                  <th>Works</th>
+                  <th><span class="sr-only">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody id="artists-body"></tbody>
+            </table>
+            <div id="artists-empty" class="empty hidden">No artists yet.</div>
+            <div id="artists-search-empty" class="empty hidden">No artists match that name.</div>
+          </div>
+        </div>
+
+        <div id="artists-detail-view" class="hidden" hidden>
+          <div class="artist-detail-head">
+            <div>
+              <button class="btn btn-secondary" type="button" id="artists-back-btn">← All artists</button>
+              <h2 id="artist-detail-title" style="margin-top:16px">Artist</h2>
+              <p>Edit profile, picture, and works. Artist page: <a id="artist-public-link" href="/artists" rel="noopener">/artists</a></p>
+            </div>
+            <div class="toolbar">
+              <button class="btn btn-danger" type="button" id="delete-artist-btn">Delete artist</button>
+            </div>
+          </div>
+          <div id="artist-detail-alert" class="alert hidden" role="status"></div>
+
+          <form id="artist-form" class="artist-profile-form">
+            <input type="hidden" id="artist-id" value="">
+
+            <div class="field-block">
+              <h3 class="field-block-title">Picture</h3>
+              <p class="field-block-help">Upload a portrait (JPEG, PNG, WebP, GIF), or paste an image URL.</p>
+              <div class="picture-row">
+                <img id="artist-picture-preview" class="artist-picture-preview hidden" alt="Artist picture preview">
+                <div id="artist-picture-placeholder" class="artist-picture-preview empty">No picture</div>
+                <div class="picture-controls">
+                  <div class="field">
+                    <label for="artist-picture-file">Upload picture</label>
+                    <input id="artist-picture-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif">
+                  </div>
+                  <div class="field">
+                    <label for="artist-picture-url">Or picture URL</label>
+                    <input id="artist-picture-url" type="url" placeholder="https://…">
+                  </div>
+                  <div class="grid-2">
+                    <div class="field">
+                      <label for="artist-picture-credit">Picture credit</label>
+                      <input id="artist-picture-credit" type="text" placeholder="Name · CC BY 4.0">
+                    </div>
+                    <div class="field">
+                      <label for="artist-picture-source">Picture source URL</label>
+                      <input id="artist-picture-source" type="url" placeholder="https://commons.wikimedia.org/…">
+                    </div>
+                  </div>
+                  <p class="hint" id="artist-picture-caption-preview" aria-live="polite"></p>
+                  <button class="btn btn-secondary" type="button" id="artist-picture-upload-btn">Upload picture</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="artist-name">Artist</label>
+              <input id="artist-name" type="text" required autocomplete="name">
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label for="artist-origin">Origin</label>
+                <input id="artist-origin" type="text" placeholder="e.g. São Paulo, Brazil">
+              </div>
+              <div class="field">
+                <label for="artist-based-in">Based in</label>
+                <input id="artist-based-in" type="text" placeholder="e.g. New York, USA">
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label for="artist-origin-country">Origin country</label>
+                <input id="artist-origin-country" type="text" list="country-datalist" placeholder="e.g. Ukraine">
+              </div>
+              <div class="field">
+                <label for="artist-based-countries">Based in countries</label>
+                <input id="artist-based-countries" type="text" placeholder="Portugal; UK">
+              </div>
+            </div>
+            <datalist id="country-datalist"></datalist>
+            <div class="grid-2">
+              <div class="field">
+                <label for="artist-status">Status</label>
+                <select id="artist-status">
+                  <option value="Active">Active</option>
+                  <option value="Deceased">Deceased</option>
+                  <option value="Retired">Retired</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="artist-slug">Slug <span class="label-hint">(public URL)</span></label>
+                <input id="artist-slug" type="text" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" placeholder="auto-from-artist-name">
+              </div>
+            </div>
+            <div class="field">
+              <label for="artist-bio">Short Bio</label>
+              <textarea id="artist-bio" spellcheck="true" placeholder="A short public bio for this artist"></textarea>
+              <p class="hint">1–3 sentences. No links: use the Instagram and Website fields.</p>
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label for="artist-instagram">Instagram</label>
+                <input id="artist-instagram" type="text" placeholder="@handle or https://instagram.com/…">
+              </div>
+              <div class="field">
+                <label for="artist-website">Website</label>
+                <input id="artist-website" type="text" placeholder="https://…">
+              </div>
+            </div>
+            <div class="modal-actions">
+              <button class="btn" type="submit">Save artist</button>
+            </div>
+          </form>
+
+          <div class="subpanel" id="artist-works-section">
+            <div class="panel-head" style="margin-bottom:12px">
+              <div>
+                <h3>Works</h3>
+                <p>List of works with name, country, city, and coordinates.</p>
+              </div>
+              <div class="toolbar">
+                <button class="btn" type="button" id="add-work-btn">Add work</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data" id="works-table">
+                <thead>
+                  <tr>
+                    <th>Name</th>
+                    <th>City</th>
+                    <th>Country</th>
+                    <th>Coords</th>
+                    <th>Status</th>
+                    <th>Photos</th>
+                    <th><span class="sr-only">Actions</span></th>
+                  </tr>
+                </thead>
+                <tbody id="works-body"></tbody>
+              </table>
+              <div id="works-empty" class="empty hidden">No works yet.</div>
+            </div>
+          </div>
+
+          <div class="subpanel" id="artist-works-csv-section">
+            <h3>Import works CSV</h3>
+            <p class="hint">Header row: <code>name,country,city,lat,lng</code> (legacy) or the full seed header (<code>work_ref,artist_id,artist,name,year,type,country,city,address,lat,lng,precision,status,about,source,note</code>). <code>country</code> and <code>city</code> required; lat/lng may both be blank. UTF-8 CSV.</p>
+            <form id="works-import-form">
+              <div class="field">
+                <label for="works-csv-file">CSV file</label>
+                <input id="works-csv-file" type="file" accept=".csv,text/csv,text/plain" required>
+              </div>
+              <button class="btn btn-secondary" type="submit">Import CSV</button>
+            </form>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+    </div>
+  </main>
+
+<div id="artist-create-modal" class="modal-backdrop hidden" hidden>
+    <div class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="artist-create-title">
+      <h3 id="artist-create-title">Add artist</h3>
+      <p class="modal-lead">Fill in the artist profile. You can add works after creating.</p>
+      <form id="artist-create-form" class="artist-profile-form">
+        <div class="field-block">
+          <h3 class="field-block-title">Picture</h3>
+          <p class="field-block-help">Upload a portrait (JPEG, PNG, WebP, GIF), or paste an image URL.</p>
+          <div class="field">
+            <label for="create-artist-picture-file">Upload picture</label>
+            <input id="create-artist-picture-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif">
+          </div>
+          <div class="field">
+            <label for="create-artist-picture-url">Or picture URL</label>
+            <input id="create-artist-picture-url" type="url" placeholder="https://…">
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="create-artist-name">Artist</label>
+          <input id="create-artist-name" type="text" required autocomplete="name">
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="create-artist-origin">Origin</label>
+            <input id="create-artist-origin" type="text" placeholder="e.g. São Paulo, Brazil">
+          </div>
+          <div class="field">
+            <label for="create-artist-based-in">Based in</label>
+            <input id="create-artist-based-in" type="text" placeholder="e.g. New York, USA">
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="create-artist-status">Status</label>
+            <select id="create-artist-status">
+              <option value="Active" selected>Active</option>
+              <option value="Deceased">Deceased</option>
+              <option value="Retired">Retired</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="create-artist-slug">Slug <span class="label-hint">(optional)</span></label>
+            <input id="create-artist-slug" type="text" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" placeholder="auto-from-artist-name">
+          </div>
+        </div>
+        <div class="field">
+          <label for="create-artist-bio">Short Bio</label>
+          <textarea id="create-artist-bio" spellcheck="true" placeholder="A short public bio for this artist"></textarea>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="create-artist-instagram">Instagram</label>
+            <input id="create-artist-instagram" type="text" placeholder="@handle or https://instagram.com/…">
+          </div>
+          <div class="field">
+            <label for="create-artist-website">Website</label>
+            <input id="create-artist-website" type="text" placeholder="https://…">
+          </div>
+        </div>
+        <div id="artist-create-alert" class="alert hidden" role="status"></div>
+        <div class="modal-actions">
+          <button class="btn" type="submit">Create artist</button>
+          <button class="btn btn-secondary" type="button" data-close="artist-create-modal">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="work-modal" class="modal-backdrop hidden" hidden>
+    <div class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="work-modal-title">
+      <h3 id="work-modal-title">Add work</h3>
+      <form id="work-form">
+        <input type="hidden" id="work-id" value="">
+        <div class="field">
+          <label for="work-name">Name (optional)</label>
+          <input id="work-name" type="text">
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="work-year">Year</label>
+            <input id="work-year" type="text" placeholder="e.g. 2014">
+          </div>
+          <div class="field">
+            <label for="work-type">Type</label>
+            <input id="work-type" type="text" list="work-type-datalist" placeholder="e.g. Stencil">
+            <datalist id="work-type-datalist">
+              <option value="Stencil"></option>
+              <option value="Mural"></option>
+              <option value="Freehand mural"></option>
+              <option value="Paste-up"></option>
+              <option value="Installation"></option>
+            </datalist>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="work-country">Country</label>
+            <input id="work-country" type="text" list="country-datalist" required>
+          </div>
+          <div class="field">
+            <label for="work-city">City</label>
+            <input id="work-city" type="text" required>
+          </div>
+        </div>
+        <div class="field">
+          <label for="work-address">Address</label>
+          <input id="work-address" type="text">
+        </div>
+        <div class="field">
+          <label for="work-paste-coords">Paste from Google Maps</label>
+          <input id="work-paste-coords" type="text" placeholder="40.7042, -73.9235" autocomplete="off">
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="work-lat">Latitude</label>
+            <input id="work-lat" type="number" step="any" min="-90" max="90">
+          </div>
+          <div class="field">
+            <label for="work-lng">Longitude</label>
+            <input id="work-lng" type="number" step="any" min="-180" max="180">
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="work-precision">Precision</label>
+            <select id="work-precision">
+              <option value="">—</option>
+              <option value="Exact">Exact</option>
+              <option value="Approx">Approx</option>
+              <option value="Block-level estimate">Block-level estimate</option>
+              <option value="Area only (exact wall not published)">Area only (exact wall not published)</option>
+              <option value="District only">District only</option>
+              <option value="Street only">Street only</option>
+              <option value="Not pinned">Not pinned</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="work-status">Status</label>
+            <select id="work-status">
+              <option value="Visible">Visible</option>
+              <option value="Check">Check (Not recently checked)</option>
+              <option value="Removed">Removed (Gone)</option>
+              <option value="Temporary">Temporary</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="work-about">About (public, shown in the pop-up)</label>
+          <textarea id="work-about" rows="3"></textarea>
+        </div>
+        <div class="field">
+          <label for="work-note">Note (admin only)</label>
+          <textarea id="work-note" rows="2"></textarea>
+        </div>
+        <div class="field">
+          <label for="work-source-url">Source URL</label>
+          <input id="work-source-url" type="url" placeholder="https://…">
+        </div>
+
+        <div class="field-block" id="work-photos-section">
+          <h3 class="field-block-title">Photos</h3>
+          <div id="work-photos-strip" class="work-photos-strip"></div>
+          <div class="grid-2">
+            <div class="field">
+              <label for="work-photo-file">Upload photo</label>
+              <input id="work-photo-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif">
+            </div>
+            <div class="field">
+              <label for="work-photo-url">Or photo URL</label>
+              <input id="work-photo-url" type="url" placeholder="https://… or /img/works/…">
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label for="work-photo-credit">Credit</label>
+              <input id="work-photo-credit" type="text" placeholder="Name · CC BY 2.0">
+            </div>
+            <div class="field">
+              <label for="work-photo-source">Source URL</label>
+              <input id="work-photo-source" type="url" placeholder="Flickr / Commons page">
+            </div>
+          </div>
+          <p class="hint" id="work-photo-credit-warning" hidden>Credit is required whenever the photo isn't your own.</p>
+          <button class="btn btn-secondary" type="button" id="work-photo-add-btn">Add photo</button>
+        </div>
+
+        <div class="modal-actions">
+          <button class="btn" type="submit">Save</button>
+          <button class="btn btn-secondary" type="button" data-close="work-modal">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/js/admin.js"></script>
+</body>
+</html>

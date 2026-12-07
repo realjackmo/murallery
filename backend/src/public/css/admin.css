@@ -61,6 +61,7 @@ a {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
+  flex-wrap: wrap;
 }
 
 .brand {
@@ -294,27 +295,81 @@ a:focus-visible {
   max-width: 520px;
 }
 
-.tabs {
+.admin-nav {
   display: flex;
-  gap: 8px;
-  margin-bottom: 24px;
+  align-items: center;
+  gap: clamp(12px, 2.5vw, 22px);
   flex-wrap: wrap;
 }
 
-.tab {
-  border: 2px solid var(--ink);
-  background: transparent;
-  color: var(--ink);
+.admin-nav a {
   font: 600 13px/1 Inter, system-ui, sans-serif;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  padding: 12px 16px;
-  cursor: pointer;
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+  padding-bottom: 2px;
 }
 
-.tab[aria-selected="true"] {
+.admin-nav a[aria-current="page"] {
+  border-bottom-color: var(--ink);
+}
+
+.admin-nav a:hover {
+  border-bottom-color: var(--ink);
+}
+
+.admin-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  margin-bottom: 28px;
+}
+
+.admin-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--concrete);
+  border: 2px solid var(--ink);
+  padding: 22px 20px;
+  text-decoration: none;
+  min-height: 140px;
+}
+
+.admin-card h2 {
+  margin: 0;
+  font-family: Unbounded, sans-serif;
+  font-weight: 700;
+  font-size: 22px;
+  letter-spacing: -0.02em;
+}
+
+.admin-card p {
+  margin: 0;
+  color: var(--stone);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.admin-card:hover {
   background: var(--ink);
   color: var(--pink);
+}
+
+.admin-card:hover p {
+  color: var(--muted-light);
+}
+
+.admin-secondary {
+  margin: 0;
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.admin-secondary a {
+  font-weight: 600;
+  text-decoration: underline;
 }
 
 .panel {

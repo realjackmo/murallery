@@ -23,8 +23,9 @@
   fetch('/auth/status', { credentials: 'same-origin' })
     .then((r) => r.json())
     .then((data) => {
-      if (data.authenticated) {
-        window.location.href = '/admin';
+      if (data.authenticated && data.user && data.user.role === 'admin') {
+        const next = params.get('next') || '/admin';
+        window.location.href = next.startsWith('/') ? next : '/admin';
         return;
       }
       if (data.googleOAuth) {

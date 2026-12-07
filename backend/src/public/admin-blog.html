@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Blog · Murallery Admin</title>
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#FF8EC2">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Unbounded:wght@600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body data-page="blog">
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="/admin" aria-label="Murallery admin">
+        <svg viewBox="0 0 100 110" aria-hidden="true">
+          <path d="M50 6C29 6 14 21 14 41c0 24 36 55 36 55s36-31 36-55C86 21 71 6 50 6Z" fill="#16161A"/>
+          <path d="M34 54V30l16 15 16-15v24" fill="none" stroke="#FF8EC2" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>Murallery</span>
+      </a>
+      <nav class="admin-nav" aria-label="Admin">
+        <a href="/admin/waitlist">Waiting list</a>
+        <a href="/admin/blog" aria-current="page">Blog</a>
+        <a href="/artists">Artists</a>
+      </nav>
+      <div class="header-meta">
+        <span class="user-email" id="user-email"></span>
+        <button type="button" id="logout-btn">Log out</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="admin-main">
+    <div class="wrap">
+      <div class="admin-hero">
+        <h1>Blog</h1>
+        <p>Draft and publish posts (markdown or HTML). Public JSON at <code>/api/blog/public</code>.</p>
+      </div>
+
+      <section class="panel" id="panel-blog">
+        <div class="panel-head">
+          <div>
+            <h2>Posts</h2>
+            <p>Journal entries for murallery.com.</p>
+          </div>
+          <div class="toolbar">
+            <button class="btn" type="button" id="add-post-btn">New post</button>
+          </div>
+        </div>
+        <div id="blog-alert" class="alert hidden" role="status"></div>
+        <div class="table-wrap">
+          <table class="data" id="blog-table">
+            <thead>
+              <tr>
+                <th>Title</th>
+                <th>Slug</th>
+                <th>Status</th>
+                <th>Updated</th>
+                <th><span class="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody id="blog-body"></tbody>
+          </table>
+          <div id="blog-empty" class="empty hidden">No posts yet.</div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div id="blog-modal" class="modal-backdrop hidden" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="blog-modal-title">
+      <h3 id="blog-modal-title">New post</h3>
+      <form id="blog-form">
+        <input type="hidden" id="blog-id" value="">
+        <div class="field">
+          <label for="blog-title">Title</label>
+          <input id="blog-title" type="text" required>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="blog-slug">Slug</label>
+            <input id="blog-slug" type="text" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" placeholder="my-post-slug">
+          </div>
+          <div class="field">
+            <label for="blog-format">Body format</label>
+            <select id="blog-format">
+              <option value="markdown">markdown</option>
+              <option value="html">html</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="blog-body">Body</label>
+          <textarea id="blog-body" spellcheck="true"></textarea>
+        </div>
+        <label class="check-row">
+          <input id="blog-published" type="checkbox">
+          Published
+        </label>
+        <div class="modal-actions">
+          <button class="btn" type="submit">Save</button>
+          <button class="btn btn-secondary" type="button" data-close="blog-modal">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/js/admin.js"></script>
+</body>
+</html>

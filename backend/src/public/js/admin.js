@@ -1,12 +1,7 @@
 (function () {
+  const page = document.body.dataset.page || 'hub';
   const userEmailEl = document.getElementById('user-email');
   const logoutBtn = document.getElementById('logout-btn');
-  const tabWaitlist = document.getElementById('tab-waitlist');
-  const tabBlog = document.getElementById('tab-blog');
-  const tabArtists = document.getElementById('tab-artists');
-  const panelWaitlist = document.getElementById('panel-waitlist');
-  const panelBlog = document.getElementById('panel-blog');
-  const panelArtists = document.getElementById('panel-artists');
 
   const waitlistBody = document.getElementById('waitlist-body');
   const waitlistEmpty = document.getElementById('waitlist-empty');
@@ -113,19 +108,6 @@
     el.hidden = true;
   }
 
-  function selectTab(name) {
-    const tabs = {
-      waitlist: { tab: tabWaitlist, panel: panelWaitlist },
-      blog: { tab: tabBlog, panel: panelBlog },
-      artists: { tab: tabArtists, panel: panelArtists },
-    };
-    Object.entries(tabs).forEach(([key, value]) => {
-      const selected = key === name;
-      value.tab.setAttribute('aria-selected', String(selected));
-      value.panel.classList.toggle('hidden', !selected);
-      value.panel.hidden = !selected;
-    });
-  }
 
   function escapeHtml(value) {
     return String(value)
@@ -432,19 +414,11 @@
     openModal(workModal);
   }
 
-  tabWaitlist.addEventListener('click', () => selectTab('waitlist'));
-  tabBlog.addEventListener('click', () => selectTab('blog'));
-  tabArtists.addEventListener('click', () => {
-    selectTab('artists');
-    showArtistsList();
-  });
-
-  document.getElementById('add-waitlist-btn').addEventListener('click', () => openWaitlistEditor(null));
-  document.getElementById('add-post-btn').addEventListener('click', () => openBlogEditor(null));
-
-  if (artistsListSearch) {
-    artistsListSearch.addEventListener('input', filterArtistsList);
-    artistsListSearch.addEventListener('search', filterArtistsList);
+  if (page === 'waitlist') {
+    document.getElementById('add-waitlist-btn').addEventListener('click', () => openWaitlistEditor(null));
+  }
+  if (page === 'blog') {
+    document.getElementById('add-post-btn').addEventListener('click', () => openBlogEditor(null));
   }
 
   function resetArtistCreateForm() {
@@ -454,11 +428,6 @@
     hideAlert(artistCreateAlert);
   }
 
-  document.getElementById('add-artist-btn').addEventListener('click', () => {
-    resetArtistCreateForm();
-    openModal(artistCreateModal);
-  });
-
   async function uploadArtistPicture(artistId, file) {
     const formData = new FormData();
     formData.append('picture', file);
@@ -467,12 +436,25 @@
       body: formData,
     });
   }
+
+  if (page === 'artists') {
+  if (artistsListSearch) {
+    artistsListSearch.addEventListener('input', filterArtistsList);
+    artistsListSearch.addEventListener('search', filterArtistsList);
+  }
+
+  document.getElementById('add-artist-btn').addEventListener('click', () => {
+    resetArtistCreateForm();
+    openModal(artistCreateModal);
+  });
+
   document.getElementById('add-work-btn').addEventListener('click', () => openWorkEditor(null));
   document.getElementById('artists-back-btn').addEventListener('click', async () => {
     showArtistsList();
     hideAlert(artistsAlert);
     await loadArtists();
   });
+  } // end early artists buttons
 
   document.querySelectorAll('[data-close]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -482,11 +464,13 @@
   });
 
   [waitlistModal, blogModal, artistCreateModal, workModal].forEach((modal) => {
+    if (!modal) return;
     modal.addEventListener('click', (event) => {
       if (event.target === modal) closeModal(modal);
     });
   });
 
+  if (page === 'blog') {
   document.getElementById('blog-title').addEventListener('input', (event) => {
     const slugInput = document.getElementById('blog-slug');
     const id = document.getElementById('blog-id').value;
@@ -498,7 +482,9 @@
   document.getElementById('blog-slug').addEventListener('input', (event) => {
     event.target.dataset.touched = '1';
   });
+  }
 
+  if (page === 'artists') {
   document.getElementById('create-artist-name').addEventListener('input', (event) => {
     const slugInput = document.getElementById('create-artist-slug');
     if (!slugInput.dataset.touched) {
@@ -521,6 +507,16 @@
     event.target.dataset.touched = '1';
   });
 
+  const pictureUrlInput = document.getElementById('artist-picture-url');
+  if (pictureUrlInput) {
+    pictureUrlInput.addEventListener('input', (event) => {
+      setPicturePreview(event.target.value.trim());
+    });
+  }
+
+  } // end page === artists (slug/picture listeners)
+
+  if (page === 'waitlist') {
   waitlistForm.addEventListener('submit', async (event) => {
     event.preventDefault();
     hideAlert(waitlistAlert);
@@ -544,6 +540,9 @@
     }
   });
 
+  } // end artists create/form/works
+
+  if (page === 'blog') {
   blogForm.addEventListener('submit', async (event) => {
     event.preventDefault();
     hideAlert(blogAlert);
@@ -570,6 +569,9 @@
     }
   });
 
+  } // end waitlist form
+
+  if (page === 'artists') {
   artistCreateForm.addEventListener('submit', async (event) => {
     event.preventDefault();
     hideAlert(artistsAlert);
@@ -646,7 +648,7 @@
     }
   });
 
-  artistPictureUploadBtn.addEventListener('click', async () => {
+  if (artistPictureUploadBtn) artistPictureUploadBtn.addEventListener('click', async () => {
     if (!currentArtist) return;
     hideAlert(artistDetailAlert);
     const fileInput = document.getElementById('artist-picture-file');
@@ -869,6 +871,9 @@
     }
   });
 
+  } // end blog form
+
+  if (page === 'waitlist') {
   waitlistBody.addEventListener('click', async (event) => {
     const editId = event.target.getAttribute('data-edit-waitlist');
     const deleteId = event.target.getAttribute('data-delete-waitlist');
@@ -889,6 +894,9 @@
     }
   });
 
+  } // end waitlistBody
+
+  if (page === 'blog') {
   blogBody.addEventListener('click', async (event) => {
     const editId = event.target.getAttribute('data-edit-blog');
     const deleteId = event.target.getAttribute('data-delete-blog');
@@ -908,6 +916,9 @@
     }
   });
 
+  } // end blogBody
+
+  if (page === 'artists') {
   artistsBody.addEventListener('click', async (event) => {
     const openId = event.target.getAttribute('data-open-artist');
     const deleteId = event.target.getAttribute('data-delete-artist');
@@ -951,6 +962,8 @@
     }
   });
 
+  } // end artistsBody/worksBody
+
   logoutBtn.addEventListener('click', async () => {
     await api('/auth/logout', { method: 'POST', body: '{}' });
     window.location.href = '/login';
@@ -958,12 +971,17 @@
 
   loadSession()
     .then(async () => {
-      await Promise.all([loadWaitlist(), loadBlog(), loadArtists()]);
-      const params = new URLSearchParams(window.location.search);
-      const artistId = params.get('artist');
-      if (artistId) {
-        selectTab('artists');
-        await openArtistDetail(artistId);
+      if (page === 'waitlist') {
+        await loadWaitlist();
+      } else if (page === 'blog') {
+        await loadBlog();
+      } else if (page === 'artists') {
+        await loadArtists();
+        const params = new URLSearchParams(window.location.search);
+        const artistId = params.get('artist');
+        if (artistId) {
+          await openArtistDetail(artistId);
+        }
       }
     })
     .catch((err) => {

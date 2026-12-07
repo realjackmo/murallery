@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Waiting list · Murallery Admin</title>
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#FF8EC2">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Unbounded:wght@600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body data-page="waitlist">
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="/admin" aria-label="Murallery admin">
+        <svg viewBox="0 0 100 110" aria-hidden="true">
+          <path d="M50 6C29 6 14 21 14 41c0 24 36 55 36 55s36-31 36-55C86 21 71 6 50 6Z" fill="#16161A"/>
+          <path d="M34 54V30l16 15 16-15v24" fill="none" stroke="#FF8EC2" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>Murallery</span>
+      </a>
+      <nav class="admin-nav" aria-label="Admin">
+        <a href="/admin/waitlist" aria-current="page">Waiting list</a>
+        <a href="/admin/blog">Blog</a>
+        <a href="/artists">Artists</a>
+      </nav>
+      <div class="header-meta">
+        <span class="user-email" id="user-email"></span>
+        <button type="button" id="logout-btn">Log out</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="admin-main">
+    <div class="wrap">
+      <div class="admin-hero">
+        <h1>Waiting list</h1>
+        <p>List, add, edit, and remove emails. Public signups can also POST to <code>/api/waitlist</code>.</p>
+      </div>
+
+      <section class="panel" id="panel-waitlist">
+        <div class="panel-head">
+          <div>
+            <h2>Emails</h2>
+            <p>Manual entries and form signups.</p>
+          </div>
+          <div class="toolbar">
+            <button class="btn" type="button" id="add-waitlist-btn">Add email</button>
+          </div>
+        </div>
+        <div id="waitlist-alert" class="alert hidden" role="status"></div>
+        <div class="table-wrap">
+          <table class="data" id="waitlist-table">
+            <thead>
+              <tr>
+                <th>Email</th>
+                <th>Source</th>
+                <th>Added</th>
+                <th>Notes</th>
+                <th><span class="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody id="waitlist-body"></tbody>
+          </table>
+          <div id="waitlist-empty" class="empty hidden">No waitlist emails yet.</div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div id="waitlist-modal" class="modal-backdrop hidden" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="waitlist-modal-title">
+      <h3 id="waitlist-modal-title">Add email</h3>
+      <form id="waitlist-form">
+        <input type="hidden" id="waitlist-id" value="">
+        <div class="field">
+          <label for="waitlist-email">Email</label>
+          <input id="waitlist-email" type="email" required>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="waitlist-source">Source</label>
+            <select id="waitlist-source">
+              <option value="manual">manual</option>
+              <option value="formspree">formspree</option>
+              <option value="import">import</option>
+              <option value="api">api</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="waitlist-notes">Notes</label>
+            <input id="waitlist-notes" type="text">
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button class="btn" type="submit">Save</button>
+          <button class="btn btn-secondary" type="button" data-close="waitlist-modal">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/js/admin.js"></script>
+</body>
+</html>
