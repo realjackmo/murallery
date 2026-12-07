@@ -19,6 +19,7 @@
   const clearSearch = box.querySelector('.m-search__clear');
   const country = document.getElementById('filter-country');
   const status = document.getElementById('filter-status');
+  const sortSel = document.getElementById('filter-sort');
   const count = document.getElementById('artist-count');
   const empty = document.getElementById('no-results');
   const clearAll = document.getElementById('clear-filters');
@@ -62,7 +63,7 @@
     const filtered = Boolean(s.q || s.country || s.status);
     box.classList.toggle('has-value', s.q.length > 0);
     clearSearch.hidden = s.q.length === 0;
-    clearAll.hidden = !filtered;
+    clearAll.hidden = !filtered && !(sortSel && sortSel.value !== 'name-az');
     count.textContent = filtered
       ? `${shown} of ${items.length} artists`
       : `${items.length} artists`;
@@ -71,6 +72,9 @@
     const url = new URL(location);
     for (const k of ['q', 'country', 'status']) {
       s[k] ? url.searchParams.set(k, s[k]) : url.searchParams.delete(k);
+    }
+    if (sortSel) {
+      sortSel.value !== 'name-az' ? url.searchParams.set('sort', sortSel.value) : url.searchParams.delete('sort');
     }
     history.replaceState(null, '', url);
   }
@@ -96,6 +100,7 @@
     input.value = '';
     country.value = '';
     status.value = '';
+    if (sortSel) { sortSel.value = 'name-az'; applySort(); }
     run();
   });
   input.addEventListener('keydown', (e) => {
@@ -134,8 +139,23 @@
         : th.getAttribute('aria-sort') === 'descending' ? 'ascending'
         : key === 'works' ? 'descending' : 'ascending';
       sortBy(key, dir);
+      // Keep the Sort dropdown in step when the header matches one of its options
+      const match = { 'name:ascending': 'name-az', 'name:descending': 'name-za', 'works:descending': 'works-desc',
+        'works:ascending': 'works-asc', 'from:ascending': 'from-az' }[key + ':' + dir];
+      if (sortSel && match) sortSel.value = match;
+      run();
     });
   });
+
+  // Sort dropdown -> same sorting as the headers
+  const SORT_MAP = { 'name-az': ['name', 'ascending'], 'name-za': ['name', 'descending'],
+    'works-desc': ['works', 'descending'], 'works-asc': ['works', 'ascending'], 'from-az': ['from', 'ascending'] };
+  function applySort() {
+    if (!sortSel) return;
+    const [key, dir] = SORT_MAP[sortSel.value] || SORT_MAP['name-az'];
+    sortBy(key, dir);
+  }
+  if (sortSel) sortSel.addEventListener('change', () => { applySort(); run(); });
 
   // Whole row is clickable; the artist name stays the real link for keyboard/screen readers
   tbody.addEventListener('click', (e) => {
@@ -149,5 +169,7 @@
   input.value = p.get('q') || '';
   if (p.get('country')) country.value = p.get('country');
   if (p.get('status')) status.value = p.get('status');
+  if (sortSel && p.get('sort') && SORT_MAP[p.get('sort')]) sortSel.value = p.get('sort');
+  applySort();
   run();
 })();

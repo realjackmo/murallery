@@ -215,10 +215,17 @@ a {
 
 /* ---------- Filters ---------- */
 
-.filters { display: grid; gap: 14px; margin: 0 0 22px; }
-.filters .m-search { margin: 0; }
+.filters { margin: 0 0 22px; }
+/* Search sits in the same row as Sort / Country / Status (like the Blog page) */
+.filters .m-search { margin: 0; flex: 1 1 240px; min-width: 0; height: 46px; }
+.filters .select-wrap select { min-width: 150px; }
+.filters .m-search__icon { width: 20px; height: 20px; margin-left: 14px; }
+.filters .m-search input { height: 100%; padding: 0 12px; font-size: 16px; }
+.filters .m-search:focus-within { box-shadow: 4px 4px 0 var(--ink); }
+.filters .m-search__clear { width: 30px; height: 30px; margin-right: 8px; font-size: 20px; }
+.filters .m-search__hint { display: none; } /* "/" still focuses search; no room for the hint in one row */
 
-.filter-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
+.filter-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
 .filter-group { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; border: 0; margin: 0; padding: 0; min-width: 0; }
 .filter-label {
   float: left;
@@ -389,6 +396,7 @@ a {
 
 @media (max-width: 640px) {
   .filter-group { width: 100%; }
+  .filters .m-search { flex-basis: 100%; }
   .select-wrap, .select-wrap select { width: 100%; }
 
   .artists-table thead { display: none; }
