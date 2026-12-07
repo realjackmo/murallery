@@ -5,6 +5,7 @@ const path = require('path');
 const Database = require('better-sqlite3');
 const bcrypt = require('bcrypt');
 const { seedArtistsFromCsv } = require('./lib/seedArtists');
+const { seedBlogFromStatic } = require('./lib/seedBlog');
 
 const BCRYPT_ROUNDS = 12;
 
@@ -177,6 +178,10 @@ function createDb(options = {}) {
   if (options.seedArtists !== false) {
     seedArtistsFromCsv(db, options.seedArtistsOptions || {});
   }
+  // Missing Journal posts → insert from repo blog/<slug>/index.html (no overwrite).
+  if (options.seedBlog !== false) {
+    seedBlogFromStatic(db, options.seedBlogOptions || {});
+  }
   return db;
 }
 
@@ -192,5 +197,6 @@ module.exports = {
   resolveDbPath,
   bootstrapAdmin,
   seedArtistsFromCsv,
+  seedBlogFromStatic,
   BCRYPT_ROUNDS,
 };
