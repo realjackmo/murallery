@@ -46,7 +46,7 @@
       padding-inline:clamp(20px,5vw,56px);
     }
     .site-header{
-      padding-block:22px;
+      padding-block:20px;
       border-bottom:1px solid rgba(22,22,26,.08);
     }
     .site-header .wrap{
@@ -54,6 +54,7 @@
       align-items:center;
       justify-content:space-between;
       gap:16px;
+      flex-wrap:wrap;
     }
     .brand{
       display:inline-flex;
@@ -73,20 +74,22 @@
     .header-nav{
       display:flex;
       align-items:center;
-      gap:clamp(14px,3vw,28px);
+      gap:clamp(12px,2.5vw,22px);
+      flex-wrap:wrap;
     }
     .header-nav a{
-      font-family:Inter,sans-serif;
-      font-weight:600;
       font-size:13px;
-      letter-spacing:.18em;
+      font-weight:600;
+      letter-spacing:.12em;
       text-transform:uppercase;
       color:var(--ink);
       text-decoration:none;
       white-space:nowrap;
+      border-bottom:2px solid transparent;
+      padding-bottom:2px;
     }
-    .header-nav a[href="/blog/"]{color:var(--pink)}
-    .header-nav a:hover,
+    .header-nav a[aria-current="page"],
+    .header-nav a:hover{border-bottom-color:var(--ink)}
     .article a:hover,
     .site-footer a:hover{text-decoration:underline}
     .brand:focus-visible,
@@ -233,7 +236,6 @@
       color:var(--muted-light);
       text-decoration:none;
     }
-    .header-nav a[aria-current="page"]{color:var(--ink);border-bottom:2px solid var(--ink)}
     .breadcrumb{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:0 0 20px;padding:0;list-style:none;font:600 14px/1.4 Inter,system-ui,sans-serif;letter-spacing:0;text-transform:none}
     .breadcrumb li{display:inline-flex;align-items:center;gap:10px;min-width:0}
     .breadcrumb li+li::before{content:"\203A";font-size:18px;line-height:1;opacity:.6}
