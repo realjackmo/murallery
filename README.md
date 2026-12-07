@@ -53,15 +53,15 @@ Static placeholder only (no header/nav links on the public site):
 
 The Express app itself lives under `backend/` (Render), not Pages.
 
-## Formspree waitlist ID
+## Waitlist signup
 
-The waitlist form in `index.html` posts to Formspree:
+The homepage form posts JSON to the Render backend (admin Waitlist source of truth):
 
 ```html
-<form id="waitlist" action="https://formspree.io/f/mjywnowo" method="POST">
+<form id="waitlist" action="https://murallery-j0sv.onrender.com/api/waitlist" method="POST">
 ```
 
-To use a different form, change that `action` URL.
+Override at runtime with `window.MURALLERY_WAITLIST_URL` if needed (local backend testing).
 
 ## Brand assets
 
