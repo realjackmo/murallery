@@ -313,7 +313,7 @@
         <p class="tagline">The city is the gallery.</p>
         <p class="lede">A map of murals and graffiti, with the stories and the artists behind every wall. Leave your email and we'll tell you when it's live.</p>
 
-        <form id="waitlist" action="https://formspree.io/f/mjywnowo" method="POST" novalidate>
+        <form id="waitlist" action="https://murallery-j0sv.onrender.com/api/waitlist" method="POST" novalidate>
           <label class="sr-only" for="email">Email</label>
           <input id="email" type="email" name="email" autocomplete="email" required placeholder="you@email.com">
           <input type="text" name="_gotcha" tabindex="-1" autocomplete="off" aria-hidden="true">
@@ -376,6 +376,10 @@
       var statusEl = document.getElementById("form-status");
       var button = form.querySelector('button[type="submit"]');
       var emailInput = form.querySelector('input[name="email"]');
+      var honeypot = form.querySelector('input[name="_gotcha"]');
+      var WAITLIST_URL =
+        (window.MURALLERY_WAITLIST_URL || form.getAttribute("action") || "").trim() ||
+        "https://murallery-j0sv.onrender.com/api/waitlist";
 
       function setStatus(message) {
         statusEl.textContent = message || "";
@@ -387,6 +391,14 @@
 
       form.addEventListener("submit", function (event) {
         event.preventDefault();
+
+        // Silent discard for bots filling the hidden field
+        if (honeypot && honeypot.value) {
+          form.reset();
+          setStatus("You're on the list. See you on the streets.");
+          return;
+        }
+
         var email = emailInput.value.trim();
 
         if (!isValidEmail(email)) {
@@ -398,16 +410,19 @@
         button.disabled = true;
         setStatus("");
 
-        fetch(form.action, {
+        fetch(WAITLIST_URL, {
           method: "POST",
           headers: {
-            Accept: "application/json"
+            Accept: "application/json",
+            "Content-Type": "application/json"
           },
-          body: new FormData(form)
+          body: JSON.stringify({ email: email })
         })
           .then(function (response) {
             if (!response.ok) {
-              throw new Error("Request failed");
+              return response.json().catch(function () { return {}; }).then(function (payload) {
+                throw new Error((payload && payload.error) || "Request failed");
+              });
             }
             form.reset();
             setStatus("You're on the list. See you on the streets.");

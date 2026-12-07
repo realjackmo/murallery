@@ -127,12 +127,12 @@ See [`.env.example`](./.env.example). Required for a useful local run:
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Bootstrap admin (first start only) |
 | `BASE_URL` | e.g. `http://localhost:3000` — used for Google callback |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Optional until you enable Google |
-| `FORMSPREE_FORM_ID` | Docs / future import (`mjywnowo` on the live site) |
+| `CORS_ORIGINS` | Comma-separated origins for public waitlist POST (default `https://murallery.com,https://www.murallery.com`) |
+| `FORMSPREE_FORM_ID` | Legacy import docs only (`mjywnowo`) |
 | `SITE_URL` | Public site origin for brand/home links and blog asset URLs (default `https://murallery.com`) |
 | `SEED_ARTISTS` | Set `0` to skip artist CSV seed on boot |
 | `SEED_BLOG` | Set `0` to skip inserting missing Blog posts from `blog/` |
 | `BLOG_SEED_DIR` | Optional override path to static blog folder |
-| `SITE_URL` | Public site origin for rewritten blog image URLs (default `https://murallery.com`) |
 | `SEED_WORKS` | Set `0` to seed artists only (skip works + photos) |
 | `DATABASE_URL` | Placeholder for a future Postgres move — unused while on SQLite |
 
@@ -147,14 +147,15 @@ See [`.env.example`](./.env.example). Required for a useful local run:
 
 Google sign-in only succeeds for an **existing** admin email (or the bootstrap `ADMIN_EMAIL` when the users table is empty). It will not open the admin to arbitrary Google accounts.
 
-## Waitlist + Formspree
+## Waitlist (public signup)
 
-Today the static homepage posts to Formspree (`mjywnowo`). Options later:
+The static homepage posts JSON to `POST {BASE_URL}/api/waitlist` with `{ "email": "..." }`.
+Rows land in admin Waitlist with `source=api`. CORS allows `https://murallery.com` and
+`https://www.murallery.com` by default (`CORS_ORIGINS` overrides). Helmet
+`Cross-Origin-Resource-Policy` is `cross-origin` so the browser can read the JSON response.
 
-1. Keep Formspree and periodically import into admin (manual add with source `formspree` / `import` for now).
-2. When this backend is hosted, point the home form at `POST {BASE_URL}/api/waitlist`.
-
-Admin can always create/edit/delete waitlist rows regardless of source.
+Admin can always create/edit/delete waitlist rows (sources: `manual`, `api`, `formspree`, `import`).
+Legacy Formspree ID `mjywnowo` remains documented for optional imports only.
 
 ## Blog → static site
 

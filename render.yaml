@@ -23,6 +23,9 @@ services:
       # Live hostname (Jack's service). Keep Dashboard BASE_URL in sync.
       - key: BASE_URL
         value: https://murallery-j0sv.onrender.com
+      # Public Pages origins allowed to POST /api/waitlist
+      - key: CORS_ORIGINS
+        value: https://murallery.com,https://www.murallery.com
       # Jack fills these in the Render Dashboard (do not commit secrets)
       - key: SESSION_SECRET
         sync: false
