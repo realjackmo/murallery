@@ -188,7 +188,7 @@ function layout({ title, body, description, scripts, wrapClass }) {
     .map((src) => `<script src="${escapeHtml(src)}" defer></script>`)
     .join('\n  ');
   const wrap = wrapClass || 'wrap';
-  // Public chrome matches murallery.com: Home + Journal only (no Artists / Login).
+  // Public chrome matches murallery.com: Home + Blog only (no Artists / Login).
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -215,7 +215,7 @@ function layout({ title, body, description, scripts, wrapClass }) {
       </a>
       <nav class="nav" aria-label="Main">
         <a href="${escapeHtml(SITE_URL)}/">Home</a>
-        <a href="${escapeHtml(SITE_URL)}/blog/">Journal</a>
+        <a href="${escapeHtml(SITE_URL)}/blog/">Blog</a>
       </nav>
     </div>
   </header>
@@ -260,6 +260,17 @@ function createPublicArtistsRouter(db) {
     const q = String(req.query.q || '').trim();
     const country = String(req.query.country || '').trim();
     const status = String(req.query.status || '').trim();
+    const SORTS = {
+      'name-az': (a, b) => a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }),
+      'name-za': (a, b) => b.name.localeCompare(a.name, 'en', { sensitivity: 'base' }),
+      'works-desc': (a, b) => (b.works_count - a.works_count) || a.name.localeCompare(b.name),
+      'works-asc': (a, b) => (a.works_count - b.works_count) || a.name.localeCompare(b.name),
+      'from-az': (a, b) =>
+        (!a.origin_country) - (!b.origin_country) ||
+        String(a.origin_country || '').localeCompare(String(b.origin_country || '')) ||
+        a.name.localeCompare(b.name),
+    };
+    const sort = SORTS[String(req.query.sort || '')] ? String(req.query.sort) : 'name-az';
 
     const artists = db
       .prepare(
@@ -276,7 +287,17 @@ function createPublicArtistsRouter(db) {
       )
       .all();
 
+    artists.sort(SORTS[sort]);
     const total = artists.length;
+    const sortOptions = [
+      ['name-az', 'Name A–Z'],
+      ['name-za', 'Name Z–A'],
+      ['works-desc', 'Most works'],
+      ['works-asc', 'Fewest works'],
+      ['from-az', 'Country A–Z'],
+    ]
+      .map(([v, label]) => `<option value="${v}"${sort === v ? ' selected' : ''}>${label}</option>`)
+      .join('');
 
     // Country counts: origin_country OR based_countries
     const countryCounts = new Map();
@@ -342,6 +363,7 @@ function createPublicArtistsRouter(db) {
       .join('');
 
     const filtered = Boolean(q || country || status);
+    const customised = filtered || sort !== 'name-az';
     const countLabel = filtered ? `${visible} of ${total} artists` : `${total} artists`;
 
     const body = `
@@ -354,18 +376,26 @@ function createPublicArtistsRouter(db) {
   <p>Street artists and the walls they've painted, from Bushwick to Tbilisi.</p>
 </div>
 <form class="filters" id="artist-filters" method="get" action="/artists" role="search">
-  <div class="m-search">
-    <label for="artist-search" class="m-visually-hidden">Search artists</label>
-    <svg class="m-search__icon" viewBox="0 0 24 24" aria-hidden="true">
-      <circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.5"/>
-      <line x1="15.5" y1="15.5" x2="21" y2="21" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
-    </svg>
-    <input id="artist-search" name="q" type="search" autocomplete="off" spellcheck="false"
-           placeholder="Search by artist, city or country" value="${escapeHtml(q)}">
-    <button type="button" class="m-search__clear" aria-label="Clear search" ${q ? '' : 'hidden'}>×</button>
-    <kbd class="m-search__hint" aria-hidden="true">/</kbd>
-  </div>
   <div class="filter-row">
+    <div class="m-search">
+      <label for="artist-search" class="m-visually-hidden">Search artists</label>
+      <svg class="m-search__icon" viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.5"/>
+        <line x1="15.5" y1="15.5" x2="21" y2="21" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+      </svg>
+      <input id="artist-search" name="q" type="search" autocomplete="off" spellcheck="false"
+             placeholder="Search artist, city, country" value="${escapeHtml(q)}">
+      <button type="button" class="m-search__clear" aria-label="Clear search" ${q ? '' : 'hidden'}>×</button>
+      <kbd class="m-search__hint" aria-hidden="true">/</kbd>
+    </div>
+    <div class="filter-group">
+      <label class="filter-label" for="filter-sort">Sort</label>
+      <span class="select-wrap">
+        <select id="filter-sort" name="sort">
+          ${sortOptions}
+        </select>
+      </span>
+    </div>
     <div class="filter-group">
       <label class="filter-label" for="filter-country">Country</label>
       <span class="select-wrap">
@@ -390,15 +420,15 @@ function createPublicArtistsRouter(db) {
 <div class="table-panel">
   <div class="results-bar">
     <span id="artist-count" aria-live="polite">${escapeHtml(countLabel)}</span>
-    <button type="button" class="clear-filters" id="clear-filters"${filtered ? '' : ' hidden'}>Clear filters</button>
+    <button type="button" class="clear-filters" id="clear-filters"${customised ? '' : ' hidden'}>Reset</button>
   </div>
   <table class="artists-table">
     <thead><tr>
-      <th data-col="name" aria-sort="ascending"><button type="button">Artist</button></th>
-      <th data-col="from" aria-sort="none"><button type="button">From</button></th>
+      <th data-col="name" aria-sort="${sort === 'name-az' ? 'ascending' : sort === 'name-za' ? 'descending' : 'none'}"><button type="button">Artist</button></th>
+      <th data-col="from" aria-sort="${sort === 'from-az' ? 'ascending' : 'none'}"><button type="button">From</button></th>
       <th class="col-based" data-col="based" aria-sort="none"><button type="button">Based in</button></th>
       <th data-col="status" aria-sort="none"><button type="button">Status</button></th>
-      <th class="num" data-col="works" aria-sort="none"><button type="button">Works</button></th>
+      <th class="num" data-col="works" aria-sort="${sort === 'works-desc' ? 'descending' : sort === 'works-asc' ? 'ascending' : 'none'}"><button type="button">Works</button></th>
     </tr></thead>
     <tbody>${rows || ''}</tbody>
   </table>
