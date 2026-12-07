@@ -106,6 +106,9 @@
               <p>Manage artists and mural works. Public pages at <code>/artists</code>.</p>
             </div>
             <div class="toolbar">
+              <a class="btn btn-secondary" href="/api/artists/export/artists.csv">Export artists.csv</a>
+              <a class="btn btn-secondary" href="/api/artists/export/works.csv">Export works.csv</a>
+              <a class="btn btn-secondary" href="/api/artists/export/work_photos.csv">Export work_photos.csv</a>
               <button class="btn" type="button" id="add-artist-btn">Add artist</button>
             </div>
           </div>
@@ -164,6 +167,17 @@
                     <label for="artist-picture-url">Or picture URL</label>
                     <input id="artist-picture-url" type="url" placeholder="https://…">
                   </div>
+                  <div class="grid-2">
+                    <div class="field">
+                      <label for="artist-picture-credit">Picture credit</label>
+                      <input id="artist-picture-credit" type="text" placeholder="Name · CC BY 4.0">
+                    </div>
+                    <div class="field">
+                      <label for="artist-picture-source">Picture source URL</label>
+                      <input id="artist-picture-source" type="url" placeholder="https://commons.wikimedia.org/…">
+                    </div>
+                  </div>
+                  <p class="hint" id="artist-picture-caption-preview" aria-live="polite"></p>
                   <button class="btn btn-secondary" type="button" id="artist-picture-upload-btn">Upload picture</button>
                 </div>
               </div>
@@ -185,6 +199,17 @@
             </div>
             <div class="grid-2">
               <div class="field">
+                <label for="artist-origin-country">Origin country</label>
+                <input id="artist-origin-country" type="text" list="country-datalist" placeholder="e.g. Ukraine">
+              </div>
+              <div class="field">
+                <label for="artist-based-countries">Based in countries</label>
+                <input id="artist-based-countries" type="text" placeholder="Portugal; UK">
+              </div>
+            </div>
+            <datalist id="country-datalist"></datalist>
+            <div class="grid-2">
+              <div class="field">
                 <label for="artist-status">Status</label>
                 <select id="artist-status">
                   <option value="Active">Active</option>
@@ -200,6 +225,7 @@
             <div class="field">
               <label for="artist-bio">Short Bio</label>
               <textarea id="artist-bio" spellcheck="true" placeholder="A short public bio for this artist"></textarea>
+              <p class="hint">1–3 sentences. No links: use the Instagram and Website fields.</p>
             </div>
             <div class="grid-2">
               <div class="field">
@@ -231,10 +257,11 @@
                 <thead>
                   <tr>
                     <th>Name</th>
-                    <th>Country</th>
                     <th>City</th>
-                    <th>Lat</th>
-                    <th>Lng</th>
+                    <th>Country</th>
+                    <th>Coords</th>
+                    <th>Status</th>
+                    <th>Photos</th>
                     <th><span class="sr-only">Actions</span></th>
                   </tr>
                 </thead>
@@ -246,7 +273,7 @@
 
           <div class="subpanel" id="artist-works-csv-section">
             <h3>Import works CSV</h3>
-            <p class="hint">Header row required: <code>name,country,city,lat,lng</code> — <code>name</code> optional; <code>country</code>, <code>city</code>, <code>lat</code>, <code>lng</code> required. UTF-8 CSV.</p>
+            <p class="hint">Header row: <code>name,country,city,lat,lng</code> (legacy) or the full seed header (<code>work_ref,artist_id,artist,name,year,type,country,city,address,lat,lng,precision,status,about,source,note</code>). <code>country</code> and <code>city</code> required; lat/lng may both be blank. UTF-8 CSV.</p>
             <form id="works-import-form">
               <div class="field">
                 <label for="works-csv-file">CSV file</label>
@@ -400,7 +427,7 @@
   </div>
 
   <div id="work-modal" class="modal-backdrop hidden" hidden>
-    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="work-modal-title">
+    <div class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="work-modal-title">
       <h3 id="work-modal-title">Add work</h3>
       <form id="work-form">
         <input type="hidden" id="work-id" value="">
@@ -410,24 +437,113 @@
         </div>
         <div class="grid-2">
           <div class="field">
+            <label for="work-year">Year</label>
+            <input id="work-year" type="text" placeholder="e.g. 2014">
+          </div>
+          <div class="field">
+            <label for="work-type">Type</label>
+            <input id="work-type" type="text" list="work-type-datalist" placeholder="e.g. Stencil">
+            <datalist id="work-type-datalist">
+              <option value="Stencil"></option>
+              <option value="Mural"></option>
+              <option value="Freehand mural"></option>
+              <option value="Paste-up"></option>
+              <option value="Installation"></option>
+            </datalist>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field">
             <label for="work-country">Country</label>
-            <input id="work-country" type="text" required>
+            <input id="work-country" type="text" list="country-datalist" required>
           </div>
           <div class="field">
             <label for="work-city">City</label>
             <input id="work-city" type="text" required>
           </div>
         </div>
+        <div class="field">
+          <label for="work-address">Address</label>
+          <input id="work-address" type="text">
+        </div>
+        <div class="field">
+          <label for="work-paste-coords">Paste from Google Maps</label>
+          <input id="work-paste-coords" type="text" placeholder="40.7042, -73.9235" autocomplete="off">
+        </div>
         <div class="grid-2">
           <div class="field">
             <label for="work-lat">Latitude</label>
-            <input id="work-lat" type="number" step="any" min="-90" max="90" required>
+            <input id="work-lat" type="number" step="any" min="-90" max="90">
           </div>
           <div class="field">
             <label for="work-lng">Longitude</label>
-            <input id="work-lng" type="number" step="any" min="-180" max="180" required>
+            <input id="work-lng" type="number" step="any" min="-180" max="180">
           </div>
         </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="work-precision">Precision</label>
+            <select id="work-precision">
+              <option value="">—</option>
+              <option value="Exact">Exact</option>
+              <option value="Approx">Approx</option>
+              <option value="Block-level estimate">Block-level estimate</option>
+              <option value="Area only (exact wall not published)">Area only (exact wall not published)</option>
+              <option value="District only">District only</option>
+              <option value="Street only">Street only</option>
+              <option value="Not pinned">Not pinned</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="work-status">Status</label>
+            <select id="work-status">
+              <option value="Visible">Visible</option>
+              <option value="Check">Check (Not recently checked)</option>
+              <option value="Removed">Removed (Gone)</option>
+              <option value="Temporary">Temporary</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="work-about">About (public, shown in the pop-up)</label>
+          <textarea id="work-about" rows="3"></textarea>
+        </div>
+        <div class="field">
+          <label for="work-note">Note (admin only)</label>
+          <textarea id="work-note" rows="2"></textarea>
+        </div>
+        <div class="field">
+          <label for="work-source-url">Source URL</label>
+          <input id="work-source-url" type="url" placeholder="https://…">
+        </div>
+
+        <div class="field-block" id="work-photos-section">
+          <h3 class="field-block-title">Photos</h3>
+          <div id="work-photos-strip" class="work-photos-strip"></div>
+          <div class="grid-2">
+            <div class="field">
+              <label for="work-photo-file">Upload photo</label>
+              <input id="work-photo-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif">
+            </div>
+            <div class="field">
+              <label for="work-photo-url">Or photo URL</label>
+              <input id="work-photo-url" type="url" placeholder="https://… or /img/works/…">
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label for="work-photo-credit">Credit</label>
+              <input id="work-photo-credit" type="text" placeholder="Name · CC BY 2.0">
+            </div>
+            <div class="field">
+              <label for="work-photo-source">Source URL</label>
+              <input id="work-photo-source" type="url" placeholder="Flickr / Commons page">
+            </div>
+          </div>
+          <p class="hint" id="work-photo-credit-warning" hidden>Credit is required whenever the photo isn't your own.</p>
+          <button class="btn btn-secondary" type="button" id="work-photo-add-btn">Add photo</button>
+        </div>
+
         <div class="modal-actions">
           <button class="btn" type="submit">Save</button>
           <button class="btn btn-secondary" type="button" data-close="work-modal">Cancel</button>
