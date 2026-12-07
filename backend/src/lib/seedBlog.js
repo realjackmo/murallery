@@ -66,7 +66,7 @@ function readStaticPost(blogDir, slug) {
 
   const og = meta(html, 'property', 'og:title')[0];
   const h1 = (html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i) || [])[1];
-  const title = (og || (h1 && text(h1)) || slug).replace(/\s*·\s*Murallery Journal\s*$/i, '');
+  const title = (og || (h1 && text(h1)) || slug).replace(/\s*·\s*Murallery (?:Blog|Journal)\s*$/i, '');
   const publishedAt =
     meta(html, 'property', 'article:published_time')[0] || null;
   const bodyRaw = extractArticleBody(html);
@@ -95,7 +95,7 @@ function resolveBlogDir(options = {}) {
 }
 
 /**
- * Insert static Journal posts (blog/<slug>/index.html) that are missing from
+ * Insert static Blog posts (blog/<slug>/index.html) that are missing from
  * blog_posts. Never overwrites an existing slug (admin edits win).
  */
 function seedBlogFromStatic(db, options = {}) {

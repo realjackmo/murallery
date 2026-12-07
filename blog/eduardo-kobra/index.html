@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Eduardo Kobra: the man who paints history in technicolor · Murallery Journal</title>
+  <title>Eduardo Kobra: the man who paints history in technicolor · Murallery Blog</title>
   <meta name="description" content="Eduardo Kobra takes black-and-white history and repaints it in prisms of colour, at the scale of whole buildings — with walls in New York and around the world.">
   <meta name="author" content="Jack Molchanov">
   <meta property="article:published_time" content="2026-12-01">
@@ -13,7 +13,7 @@
   <meta name="theme-color" content="#FF8EC2">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <meta property="og:title" content="Eduardo Kobra: the man who paints history in technicolor · Murallery Journal">
+  <meta property="og:title" content="Eduardo Kobra: the man who paints history in technicolor · Murallery Blog">
   <meta property="og:description" content="Eduardo Kobra takes black-and-white history and repaints it in prisms of colour, at the scale of whole buildings.">
   <meta property="og:image" content="https://murallery.com/og.png">
   <meta property="og:url" content="https://murallery.com/blog/eduardo-kobra/">
@@ -48,7 +48,7 @@
       padding-inline:clamp(20px,5vw,56px);
     }
     .site-header{
-      padding-block:22px;
+      padding-block:20px;
       border-bottom:1px solid rgba(22,22,26,.08);
     }
     .site-header .wrap{
@@ -56,6 +56,7 @@
       align-items:center;
       justify-content:space-between;
       gap:16px;
+      flex-wrap:wrap;
     }
     .brand{
       display:inline-flex;
@@ -75,20 +76,22 @@
     .header-nav{
       display:flex;
       align-items:center;
-      gap:clamp(14px,3vw,28px);
+      gap:clamp(12px,2.5vw,22px);
+      flex-wrap:wrap;
     }
     .header-nav a{
-      font-family:Inter,sans-serif;
-      font-weight:600;
       font-size:13px;
-      letter-spacing:.18em;
+      font-weight:600;
+      letter-spacing:.12em;
       text-transform:uppercase;
       color:var(--ink);
       text-decoration:none;
       white-space:nowrap;
+      border-bottom:2px solid transparent;
+      padding-bottom:2px;
     }
-    .header-nav a[href="/blog/"]{color:var(--pink)}
-    .header-nav a:hover,
+    .header-nav a[aria-current="page"],
+    .header-nav a:hover{border-bottom-color:var(--ink)}
     .article a:hover,
     .site-footer a:hover{text-decoration:underline}
     .brand:focus-visible,
@@ -235,7 +238,6 @@
       color:var(--muted-light);
       text-decoration:none;
     }
-    .header-nav a[aria-current="page"]{color:var(--ink);border-bottom:2px solid var(--ink)}
     .breadcrumb{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:0 0 20px;padding:0;list-style:none;font:600 14px/1.4 Inter,system-ui,sans-serif;letter-spacing:0;text-transform:none}
     .breadcrumb li{display:inline-flex;align-items:center;gap:10px;min-width:0}
     .breadcrumb li+li::before{content:"\203A";font-size:18px;line-height:1;opacity:.6}
@@ -255,15 +257,14 @@
         <span>murallery</span>
       </a>
       <nav class="header-nav" aria-label="Main">
-        <a href="/">Home</a>
-        <a href="/blog/" aria-current="page">Journal</a>
+        <a href="/blog/" aria-current="page">Blog</a>
       </nav>
     </div>
   </header>
 
   <main class="article">
     <article class="wrap article-inner">
-      <nav aria-label="Breadcrumb"><ol class="breadcrumb"><li><a href="/">Home</a></li><li><a href="/blog/">Journal</a></li><li><span aria-current="page">Eduardo Kobra</span></li></ol></nav>
+      <nav aria-label="Breadcrumb"><ol class="breadcrumb"><li><a href="/">Home</a></li><li><a href="/blog/">Blog</a></li><li><span aria-current="page">Eduardo Kobra</span></li></ol></nav>
       <h1>Eduardo Kobra: the man who paints history in technicolor</h1>
       <p class="byline">Dec 1, 2026 · @Jack Molchanov</p>
 
@@ -365,7 +366,7 @@
       <p>Further afield. Rio, Itapevi, Amsterdam, São Paulo, Minneapolis and Łódź are all on the map, with Google Maps links to stand in the right spot.</p>
       <p>Follow the artist. New walls appear on <a href="https://www.instagram.com/kobrastreetart/">@kobrastreetart</a> first, and his studio keeps a project archive at <a href="https://eduardokobra.com">eduardokobra.com</a>.</p>
 
-      <p class="next"><strong>Next in the Journal:</strong> the Bushwick Collective, Brooklyn's open-air gallery, and the artists behind its 2026 walls.</p>
+      <p class="next"><strong>Next in the Blog:</strong> the Bushwick Collective, Brooklyn's open-air gallery, and the artists behind its 2026 walls.</p>
 
       <section class="credits" aria-labelledby="credits-heading">
         <h2 id="credits-heading">Sources and photo credits</h2>
