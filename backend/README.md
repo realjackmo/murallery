@@ -24,14 +24,15 @@ Node/Express API and admin UI for Murallery. The marketing site stays static on 
 | `users` | Admin accounts (`email`, optional `password_hash`, optional `google_id`) |
 | `waitlist_emails` | Waitlist (`email`, `source`, `notes`, `created_at`) |
 | `blog_posts` | Posts (`slug`, `title`, `body`, `body_format` markdown\|html, `published`, dates) |
-| `artists` | Artist profiles (`slug`, `name`, `picture_url`, `origin`, `based_in`, `status`, `short_bio`, `instagram`, `website`, optional `external_id`, `notes`) |
-| `works` | Mural/work pins (`artist_id`, optional `name`, `country`, `city`, `lat`, `lng`) |
+| `artists` | Artist profiles (`slug`, `name`, `picture_url`, `picture_credit`, `picture_source_url`, `origin`, `based_in`, `origin_country`, `based_countries`, `status`, `short_bio`, `instagram`, `website`, optional `external_id`, `notes`) |
+| `works` | Mural/work pins (`artist_id`, optional `external_id`, `name`, `year`, `type`, `country`, `city`, `address`, `lat`, `lng`, `coords_precision`, `status`, `about`, `note`, `source_url`) |
+| `work_photos` | Photos for a work (`work_id`, `url`, `credit`, `source_url`, `source_name`, `alt`, `sort_order`) |
 
-Sessions are stored in a separate `sessions.sqlite` next to the app DB. Uploaded artist pictures live under `data/uploads/artists/` (or next to `SQLITE_PATH`) and are served at `/uploads/...`.
+Sessions are stored in a separate `sessions.sqlite` next to the app DB. Uploaded artist/work pictures live under `data/uploads/` (or next to `SQLITE_PATH`) and are served at `/uploads/...`. Bundled public photos live under `src/public/img/artists/` and `src/public/img/works/` so they survive Render redeploys (never seed into `/uploads`).
 
 ## Artists works CSV import
 
-In Admin → Artists → open an artist → **Import works CSV**. Prefer UTF-8 CSV with a header row:
+In Admin → Artists → open an artist → **Import works CSV**. Prefer UTF-8 CSV. The legacy header still works:
 
 ```csv
 name,country,city,lat,lng
@@ -39,36 +40,54 @@ Sunset Wall,Brazil,São Paulo,-23.5505,-46.6333
 ,France,Paris,48.8566,2.3522
 ```
 
+The full seed header is also accepted (`work_ref,artist_id,artist,name,year,type,country,city,address,lat,lng,precision,status,about,source,note`). Extra columns are optional and case-insensitive.
+
 | Column | Required | Notes |
 | --- | --- | --- |
 | `name` | no | Work title; blank allowed |
 | `country` | yes | Country name |
 | `city` | yes | City name |
-| `lat` | yes | Latitude (−90…90) |
-| `lng` | yes | Longitude (−180…180) |
+| `lat` / `lng` | no* | Both blank = not pinned; only one blank is an error |
+| `year`, `type`, `address`, `precision`, `status`, `about`, `source`, `note` | no | Mapped to the matching DB fields |
 
-Header names are case-insensitive. Invalid rows abort the import (nothing is written). Coords are stored for future Google Map pins. Do not invent map pins without real lat/lng in a works CSV.
+Header names are case-insensitive. Invalid rows abort the import (nothing is written). Do not invent map pins without real lat/lng.
 
-## Artists sheet seed (bundled CSV)
+## Artists / works / photos seed (bundled CSVs)
 
-On boot, if the `artists` table is **empty**, the server seeds from [`data/artists.csv`](./data/artists.csv) (Jack’s Google Sheet export, A01–A81). This is intentional for Render free tier: ephemeral SQLite resets still recreate public `/artists` pages without pasting admin passwords.
+On boot, if the `artists` table is **empty**, the server seeds from:
 
-| Sheet column | DB field |
+- [`data/artists.csv`](./data/artists.csv) — 81 artists
+- [`data/works.csv`](./data/works.csv) — 135 works (skip with `SEED_WORKS=0`)
+- [`data/work_photos.csv`](./data/work_photos.csv) — 24 work photos
+
+This is intentional for Render free tier: ephemeral SQLite resets still recreate public `/artists` pages.
+
+| Artists CSV column | DB field |
 | --- | --- |
-| Artist | `name` (+ `slug` via slugify) |
-| Origin / Based in / Status / Instagram / Website | same fields |
-| Known for + Notes + Read more | `short_bio` (combined; no invented facts) |
-| Artist ID | `external_id` (e.g. `A03`) |
-| Collection + Handle check | `notes` (admin metadata; not shown on public pages) |
-| Works listed | ignored (count only — import real works via Admin CSV when coords exist) |
-| Picture | left empty |
+| Artist ID | `external_id` |
+| Artist / Slug | `name` / `slug` (slug falls back to slugify) |
+| Picture / Picture credit / Picture source | `picture_url` / `picture_credit` / `picture_source_url` |
+| Origin / Based in / Origin country / Based in country | `origin` / `based_in` / `origin_country` / `based_countries` |
+| Status / Instagram / Website | same |
+| Short bio | `short_bio` only (never append a “Read more: URL” line) |
+| Read more / Collection / Handle check | `notes` (admin only) |
 
-Disable with `SEED_ARTISTS=0`. Manual CLI:
+Disable artist seed with `SEED_ARTISTS=0`. Manual CLI:
 
 ```bash
 npm run import:artists
-npm run import:artists -- --force   # wipe artists+works and re-import
+npm run import:artists -- --force   # wipe artists+works+photos and re-import
 ```
+
+### Admin CSV export (durable edits)
+
+On Render’s free tier the database resets on redeploy. After editing in Admin, download and commit the CSVs:
+
+- `GET /api/artists/export/artists.csv`
+- `GET /api/artists/export/works.csv`
+- `GET /api/artists/export/work_photos.csv`
+
+Buttons live in **Admin → Artists**. Workflow: edit → download → commit under `backend/data/` → next deploy seeds from them.
 
 ## Quick start
 
@@ -101,6 +120,9 @@ See [`.env.example`](./.env.example). Required for a useful local run:
 | `BASE_URL` | e.g. `http://localhost:3000` — used for Google callback |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Optional until you enable Google |
 | `FORMSPREE_FORM_ID` | Docs / future import (`mjywnowo` on the live site) |
+| `SITE_URL` | Public site origin for header/breadcrumb Home + Journal links (default `https://murallery.com`) |
+| `SEED_ARTISTS` | Set `0` to skip artist CSV seed on boot |
+| `SEED_WORKS` | Set `0` to seed artists only (skip works + photos) |
 | `DATABASE_URL` | Placeholder for a future Postgres move — unused while on SQLite |
 
 ### Google OAuth (Jack must fill in)
@@ -203,4 +225,4 @@ Then https://murallery.com/admin/ redirects to `{ADMIN_BASE}/login`.
 | `npm start` | Run server (auto-seeds artists when table empty) |
 | `npm run dev` | Run with `--watch` |
 | `npm run db:init` | Create/migrate DB + bootstrap admin + seed artists if empty, then exit |
-| `npm run import:artists` | Seed artists from `data/artists.csv` (no-op if not empty; `--force` replaces) |
+| `npm run import:artists` | Seed artists/works/photos from `data/*.csv` (no-op if not empty; `--force` replaces) |

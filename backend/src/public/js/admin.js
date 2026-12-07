@@ -216,6 +216,38 @@
     }
   }
 
+  function updatePictureCaptionPreview() {
+    const preview = document.getElementById('artist-picture-caption-preview');
+    if (!preview) return;
+    const credit = document.getElementById('artist-picture-credit').value.trim();
+    const source = document.getElementById('artist-picture-source').value.trim();
+    if (!credit) {
+      preview.textContent = '';
+      return;
+    }
+    preview.textContent = source
+      ? `Caption preview: Photo: ${credit} (linked to source)`
+      : `Caption preview: Photo: ${credit}`;
+  }
+
+  function fillCountryDatalist(artists) {
+    const list = document.getElementById('country-datalist');
+    if (!list) return;
+    const set = new Set();
+    for (const item of artists || []) {
+      if (item.origin_country) set.add(item.origin_country);
+      String(item.based_countries || '')
+        .split(';')
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .forEach((c) => set.add(c));
+    }
+    list.innerHTML = [...set]
+      .sort((a, b) => a.localeCompare(b))
+      .map((c) => `<option value="${escapeHtml(c)}"></option>`)
+      .join('');
+  }
+
   function renderWorks(works) {
     currentWorks = works || [];
     worksBody.innerHTML = '';
@@ -225,19 +257,47 @@
     }
     worksEmpty.classList.add('hidden');
     for (const work of currentWorks) {
+      const photoCount = Array.isArray(work.photos) ? work.photos.length : 0;
+      const coords =
+        work.lat != null && work.lng != null ? `${work.lat}, ${work.lng}` : '—';
       const tr = document.createElement('tr');
       tr.innerHTML = `
         <td>${escapeHtml(work.name || '—')}</td>
-        <td>${escapeHtml(work.country || '—')}</td>
         <td>${escapeHtml(work.city || '—')}</td>
-        <td class="muted">${escapeHtml(work.lat)}</td>
-        <td class="muted">${escapeHtml(work.lng)}</td>
+        <td>${escapeHtml(work.country || '—')}</td>
+        <td class="muted">${escapeHtml(coords)}</td>
+        <td><span class="badge">${escapeHtml(work.status || 'Check')}</span></td>
+        <td class="muted">${photoCount}</td>
         <td class="actions"><div class="row-actions">
           <button type="button" data-edit-work="${work.id}">Edit</button>
           <button type="button" class="danger" data-delete-work="${work.id}">Delete</button>
         </div></td>`;
       worksBody.appendChild(tr);
     }
+  }
+
+  function renderWorkPhotos(photos) {
+    const strip = document.getElementById('work-photos-strip');
+    if (!strip) return;
+    const list = photos || [];
+    if (!list.length) {
+      strip.innerHTML = '<p class="hint">No photos yet.</p>';
+      return;
+    }
+    strip.innerHTML = list
+      .map(
+        (photo, index) => `
+      <div class="work-photo-thumb" data-photo-id="${photo.id}">
+        <img src="${escapeHtml(photo.url)}" alt="${escapeHtml(photo.alt || '')}">
+        <div class="row-actions">
+          <button type="button" data-photo-up="${photo.id}" ${index === 0 ? 'disabled' : ''}>↑</button>
+          <button type="button" data-photo-down="${photo.id}" ${index === list.length - 1 ? 'disabled' : ''}>↓</button>
+          <button type="button" class="danger" data-photo-delete="${photo.id}">×</button>
+        </div>
+        <p class="hint">${escapeHtml(photo.credit || 'No credit')}</p>
+      </div>`
+      )
+      .join('');
   }
 
   function fillArtistForm(artist) {
@@ -248,15 +308,20 @@
     document.getElementById('artist-status').value = artist.status || 'Active';
     document.getElementById('artist-origin').value = artist.origin || '';
     document.getElementById('artist-based-in').value = artist.based_in || '';
+    document.getElementById('artist-origin-country').value = artist.origin_country || '';
+    document.getElementById('artist-based-countries').value = artist.based_countries || '';
     document.getElementById('artist-bio').value = artist.short_bio || '';
     document.getElementById('artist-instagram').value = artist.instagram || '';
     document.getElementById('artist-website').value = artist.website || '';
     document.getElementById('artist-picture-url').value = artist.picture_url || '';
+    document.getElementById('artist-picture-credit').value = artist.picture_credit || '';
+    document.getElementById('artist-picture-source').value = artist.picture_source_url || '';
     document.getElementById('artist-detail-title').textContent = artist.name;
     const link = document.getElementById('artist-public-link');
     link.href = `/artists/${encodeURIComponent(artist.slug)}`;
     link.textContent = `/artists/${artist.slug}`;
     setPicturePreview(artist.picture_url);
+    updatePictureCaptionPreview();
   }
 
   async function openArtistDetail(id) {
@@ -291,6 +356,7 @@
   async function loadArtists() {
     const data = await api('/api/artists');
     artistsBody.innerHTML = '';
+    fillCountryDatalist(data.items || []);
     if (!data.items.length) {
       artistsEmpty.classList.remove('hidden');
       if (artistsSearchEmpty) artistsSearchEmpty.classList.add('hidden');
@@ -339,10 +405,29 @@
   function openWorkEditor(item) {
     document.getElementById('work-id').value = item ? item.id : '';
     document.getElementById('work-name').value = item ? item.name || '' : '';
+    document.getElementById('work-year').value = item ? item.year || '' : '';
+    document.getElementById('work-type').value = item ? item.type || '' : '';
     document.getElementById('work-country').value = item ? item.country || '' : '';
     document.getElementById('work-city').value = item ? item.city || '' : '';
-    document.getElementById('work-lat').value = item ? item.lat : '';
-    document.getElementById('work-lng').value = item ? item.lng : '';
+    document.getElementById('work-address').value = item ? item.address || '' : '';
+    document.getElementById('work-paste-coords').value = '';
+    document.getElementById('work-lat').value = item && item.lat != null ? item.lat : '';
+    document.getElementById('work-lng').value = item && item.lng != null ? item.lng : '';
+    document.getElementById('work-precision').value = item ? item.coords_precision || '' : '';
+    document.getElementById('work-status').value = item ? item.status || 'Check' : 'Check';
+    document.getElementById('work-about').value = item ? item.about || '' : '';
+    document.getElementById('work-note').value = item ? item.note || '' : '';
+    document.getElementById('work-source-url').value = item ? item.source_url || '' : '';
+    document.getElementById('work-photo-file').value = '';
+    document.getElementById('work-photo-url').value = '';
+    document.getElementById('work-photo-credit').value = '';
+    document.getElementById('work-photo-source').value = '';
+    document.getElementById('work-photo-credit-warning').hidden = true;
+    const photosSection = document.getElementById('work-photos-section');
+    if (photosSection) {
+      photosSection.hidden = !item;
+      renderWorkPhotos(item && item.photos ? item.photos : []);
+    }
     workModalTitle.textContent = item ? 'Edit work' : 'Add work';
     openModal(workModal);
   }
@@ -496,6 +581,8 @@
       status: document.getElementById('create-artist-status').value,
       origin: document.getElementById('create-artist-origin').value.trim(),
       based_in: document.getElementById('create-artist-based-in').value.trim(),
+      origin_country: '',
+      based_countries: '',
       short_bio: document.getElementById('create-artist-bio').value,
       instagram: document.getElementById('create-artist-instagram').value.trim(),
       website: document.getElementById('create-artist-website').value.trim(),
@@ -531,10 +618,14 @@
       status: document.getElementById('artist-status').value,
       origin: document.getElementById('artist-origin').value.trim(),
       based_in: document.getElementById('artist-based-in').value.trim(),
+      origin_country: document.getElementById('artist-origin-country').value.trim(),
+      based_countries: document.getElementById('artist-based-countries').value.trim(),
       short_bio: document.getElementById('artist-bio').value,
       instagram: document.getElementById('artist-instagram').value.trim(),
       website: document.getElementById('artist-website').value.trim(),
       picture_url: document.getElementById('artist-picture-url').value.trim(),
+      picture_credit: document.getElementById('artist-picture-credit').value.trim(),
+      picture_source_url: document.getElementById('artist-picture-source').value.trim(),
     };
     const pictureFile = document.getElementById('artist-picture-file').files[0];
     try {
@@ -574,6 +665,125 @@
     }
   });
 
+  document.getElementById('work-paste-coords').addEventListener('change', (event) => {
+    const raw = String(event.target.value || '').trim();
+    const match = raw.match(/(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/);
+    if (!match) return;
+    document.getElementById('work-lat').value = match[1];
+    document.getElementById('work-lng').value = match[2];
+  });
+
+  ['artist-picture-credit', 'artist-picture-source'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('input', updatePictureCaptionPreview);
+  });
+
+  document.getElementById('work-photo-credit').addEventListener('input', (event) => {
+    const warn = document.getElementById('work-photo-credit-warning');
+    const hasUrlOrFile =
+      document.getElementById('work-photo-url').value.trim() ||
+      (document.getElementById('work-photo-file').files &&
+        document.getElementById('work-photo-file').files[0]);
+    warn.hidden = !(hasUrlOrFile && !event.target.value.trim());
+  });
+
+  document.getElementById('work-photo-add-btn').addEventListener('click', async () => {
+    if (!currentArtist) return;
+    const workId = document.getElementById('work-id').value;
+    if (!workId) {
+      showAlert(artistDetailAlert, 'Save the work first, then add photos.', 'error');
+      return;
+    }
+    const file = document.getElementById('work-photo-file').files[0];
+    const url = document.getElementById('work-photo-url').value.trim();
+    const credit = document.getElementById('work-photo-credit').value.trim();
+    const source_url = document.getElementById('work-photo-source').value.trim();
+    if (!file && !url) {
+      showAlert(artistDetailAlert, 'Choose a photo file or paste a URL.', 'error');
+      return;
+    }
+    if (!credit) {
+      document.getElementById('work-photo-credit-warning').hidden = false;
+    }
+    try {
+      let data;
+      if (file) {
+        const formData = new FormData();
+        formData.append('picture', file);
+        formData.append('credit', credit);
+        formData.append('source_url', source_url);
+        data = await api(`/api/artists/${currentArtist.id}/works/${workId}/photos`, {
+          method: 'POST',
+          body: formData,
+        });
+      } else {
+        data = await api(`/api/artists/${currentArtist.id}/works/${workId}/photos`, {
+          method: 'POST',
+          body: JSON.stringify({ url, credit, source_url }),
+        });
+      }
+      renderWorkPhotos(data.photos || []);
+      document.getElementById('work-photo-file').value = '';
+      document.getElementById('work-photo-url').value = '';
+      document.getElementById('work-photo-credit').value = '';
+      document.getElementById('work-photo-source').value = '';
+      const refreshed = await api(`/api/artists/${currentArtist.id}`);
+      currentWorks = refreshed.works || [];
+      renderWorks(currentWorks);
+      showAlert(artistDetailAlert, 'Photo added.', 'ok');
+    } catch (err) {
+      showAlert(artistDetailAlert, err.message, 'error');
+    }
+  });
+
+  document.getElementById('work-photos-strip').addEventListener('click', async (event) => {
+    if (!currentArtist) return;
+    const workId = document.getElementById('work-id').value;
+    if (!workId) return;
+    const del = event.target.getAttribute('data-photo-delete');
+    const up = event.target.getAttribute('data-photo-up');
+    const down = event.target.getAttribute('data-photo-down');
+    const work = currentWorks.find((row) => String(row.id) === workId);
+    const photos = (work && work.photos) || [];
+    try {
+      if (del) {
+        if (!window.confirm('Remove this photo?')) return;
+        const data = await api(
+          `/api/artists/${currentArtist.id}/works/${workId}/photos/${del}`,
+          { method: 'DELETE' }
+        );
+        renderWorkPhotos(data.photos || []);
+        const refreshed = await api(`/api/artists/${currentArtist.id}`);
+        currentWorks = refreshed.works || [];
+        renderWorks(currentWorks);
+        return;
+      }
+      if (up || down) {
+        const id = Number(up || down);
+        const ids = photos.map((p) => p.id);
+        const idx = ids.indexOf(id);
+        if (idx < 0) return;
+        const swapWith = up ? idx - 1 : idx + 1;
+        if (swapWith < 0 || swapWith >= ids.length) return;
+        const next = ids.slice();
+        const tmp = next[idx];
+        next[idx] = next[swapWith];
+        next[swapWith] = tmp;
+        const data = await api(
+          `/api/artists/${currentArtist.id}/works/${workId}/photos/order`,
+          { method: 'POST', body: JSON.stringify({ ids: next }) }
+        );
+        renderWorkPhotos(data.photos || []);
+        const refreshed = await api(`/api/artists/${currentArtist.id}`);
+        currentWorks = refreshed.works || [];
+        const updated = currentWorks.find((row) => String(row.id) === workId);
+        if (updated) updated.photos = data.photos;
+      }
+    } catch (err) {
+      showAlert(artistDetailAlert, err.message, 'error');
+    }
+  });
+
   workForm.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (!currentArtist) return;
@@ -581,28 +791,42 @@
     const id = document.getElementById('work-id').value;
     const payload = {
       name: document.getElementById('work-name').value.trim() || null,
+      year: document.getElementById('work-year').value.trim() || null,
+      type: document.getElementById('work-type').value.trim() || null,
       country: document.getElementById('work-country').value.trim(),
       city: document.getElementById('work-city').value.trim(),
+      address: document.getElementById('work-address').value.trim() || null,
       lat: document.getElementById('work-lat').value,
       lng: document.getElementById('work-lng').value,
+      coords_precision: document.getElementById('work-precision').value || null,
+      status: document.getElementById('work-status').value,
+      about: document.getElementById('work-about').value.trim() || null,
+      note: document.getElementById('work-note').value.trim() || null,
+      source_url: document.getElementById('work-source-url').value.trim() || null,
     };
     try {
+      let saved;
       if (id) {
-        await api(`/api/artists/${currentArtist.id}/works/${id}`, {
+        saved = await api(`/api/artists/${currentArtist.id}/works/${id}`, {
           method: 'PUT',
           body: JSON.stringify(payload),
         });
       } else {
-        await api(`/api/artists/${currentArtist.id}/works`, {
+        saved = await api(`/api/artists/${currentArtist.id}/works`, {
           method: 'POST',
           body: JSON.stringify(payload),
         });
       }
-      closeModal(workModal);
       const data = await api(`/api/artists/${currentArtist.id}`);
       currentArtist = data.item;
       renderWorks(data.works || []);
-      showAlert(artistDetailAlert, 'Work saved.', 'ok');
+      if (!id && saved.item) {
+        openWorkEditor(saved.item);
+        showAlert(artistDetailAlert, 'Work saved. You can add photos now.', 'ok');
+      } else {
+        closeModal(workModal);
+        showAlert(artistDetailAlert, 'Work saved.', 'ok');
+      }
     } catch (err) {
       showAlert(artistDetailAlert, err.message, 'error');
     }
@@ -733,7 +957,15 @@
   });
 
   loadSession()
-    .then(() => Promise.all([loadWaitlist(), loadBlog(), loadArtists()]))
+    .then(async () => {
+      await Promise.all([loadWaitlist(), loadBlog(), loadArtists()]);
+      const params = new URLSearchParams(window.location.search);
+      const artistId = params.get('artist');
+      if (artistId) {
+        selectTab('artists');
+        await openArtistDetail(artistId);
+      }
+    })
     .catch((err) => {
       console.error(err);
     });

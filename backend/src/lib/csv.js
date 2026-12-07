@@ -73,28 +73,105 @@ function parseCsv(text) {
   return { headers, rows: dataRows };
 }
 
-const WORK_CSV_REQUIRED = ['country', 'city', 'lat', 'lng'];
-const WORK_CSV_OPTIONAL = ['name'];
+function escapeCsvCell(value) {
+  if (value == null) return '';
+  const s = String(value);
+  if (/[",\n\r]/.test(s)) {
+    return `"${s.replace(/"/g, '""')}"`;
+  }
+  return s;
+}
+
+function toCsv(headers, rows) {
+  const lines = [headers.join(',')];
+  for (const row of rows) {
+    lines.push(headers.map((h) => escapeCsvCell(row[h])).join(','));
+  }
+  return `${lines.join('\n')}\n`;
+}
+
+const WORK_CSV_REQUIRED = ['country', 'city'];
+const WORK_CSV_OPTIONAL = [
+  'name',
+  'lat',
+  'lng',
+  'year',
+  'type',
+  'address',
+  'precision',
+  'coords_precision',
+  'status',
+  'about',
+  'source',
+  'source_url',
+  'note',
+  'work_ref',
+  'artist_id',
+  'artist',
+];
 const WORK_CSV_COLUMNS = [...WORK_CSV_OPTIONAL, ...WORK_CSV_REQUIRED];
+const WORK_STATUSES = new Set(['Visible', 'Check', 'Removed', 'Temporary']);
+
+function blankToNull(value) {
+  if (value == null) return null;
+  const s = String(value).trim();
+  return s === '' ? null : s;
+}
+
+function pickRow(row, ...keys) {
+  for (const key of keys) {
+    const lower = String(key).toLowerCase();
+    if (Object.prototype.hasOwnProperty.call(row, lower) && row[lower] != null && String(row[lower]).trim() !== '') {
+      return String(row[lower]).trim();
+    }
+  }
+  return '';
+}
 
 function normalizeWorkCsvRow(row) {
-  const name = row.name != null && String(row.name).trim() !== ''
-    ? String(row.name).trim()
-    : null;
-  const country = row.country != null ? String(row.country).trim() : '';
-  const city = row.city != null ? String(row.city).trim() : '';
-  const latRaw = row.lat != null ? String(row.lat).trim() : '';
-  const lngRaw = row.lng != null ? String(row.lng).trim() : '';
+  const name = blankToNull(pickRow(row, 'name'));
+  const country = pickRow(row, 'country');
+  const city = pickRow(row, 'city');
+  const latRaw = pickRow(row, 'lat');
+  const lngRaw = pickRow(row, 'lng');
 
   const lat = latRaw === '' ? null : Number(latRaw);
   const lng = lngRaw === '' ? null : Number(lngRaw);
 
-  return { name, country, city, lat, lng, latRaw, lngRaw };
+  const statusRaw = blankToNull(pickRow(row, 'status')) || 'Check';
+  const status = WORK_STATUSES.has(statusRaw) ? statusRaw : null;
+
+  return {
+    name,
+    country,
+    city,
+    lat,
+    lng,
+    latRaw,
+    lngRaw,
+    year: blankToNull(pickRow(row, 'year')),
+    type: blankToNull(pickRow(row, 'type')),
+    address: blankToNull(pickRow(row, 'address')),
+    coords_precision: blankToNull(pickRow(row, 'precision', 'coords_precision')),
+    status,
+    about: blankToNull(pickRow(row, 'about')),
+    note: blankToNull(pickRow(row, 'note')),
+    source_url: blankToNull(pickRow(row, 'source', 'source_url')),
+    external_id: blankToNull(pickRow(row, 'work_ref', 'external_id')),
+  };
 }
 
+/**
+ * Both lat/lng empty → OK (not pinned).
+ * Only one empty → error.
+ * Otherwise must be finite numbers in range.
+ */
 function validateWorkCoords(lat, lng, latRaw, lngRaw) {
-  if (latRaw === '' || lngRaw === '') {
-    return 'lat and lng are required.';
+  const latEmpty = latRaw === '' || latRaw == null;
+  const lngEmpty = lngRaw === '' || lngRaw == null;
+  if (latEmpty && lngEmpty) return null;
+  if (latEmpty || lngEmpty) {
+    return 'lat and lng must both be set, or both left empty.';
   }
   if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
     return 'lat and lng must be numbers.';
@@ -110,9 +187,12 @@ function validateWorkCoords(lat, lng, latRaw, lngRaw) {
 
 module.exports = {
   parseCsv,
+  toCsv,
+  escapeCsvCell,
   WORK_CSV_COLUMNS,
   WORK_CSV_REQUIRED,
   WORK_CSV_OPTIONAL,
+  WORK_STATUSES,
   normalizeWorkCsvRow,
   validateWorkCoords,
 };

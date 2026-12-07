@@ -99,17 +99,51 @@ function migrate(db) {
       updated_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
 
+    CREATE TABLE IF NOT EXISTS work_photos (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      work_id INTEGER NOT NULL REFERENCES works(id) ON DELETE CASCADE,
+      url TEXT NOT NULL,
+      credit TEXT,
+      source_url TEXT,
+      source_name TEXT,
+      alt TEXT,
+      sort_order INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
     CREATE INDEX IF NOT EXISTS idx_waitlist_created ON waitlist_emails(created_at DESC);
     CREATE INDEX IF NOT EXISTS idx_blog_published ON blog_posts(published, published_at DESC);
     CREATE INDEX IF NOT EXISTS idx_artists_name ON artists(name COLLATE NOCASE);
     CREATE INDEX IF NOT EXISTS idx_works_artist ON works(artist_id);
+    CREATE INDEX IF NOT EXISTS idx_work_photos_work ON work_photos(work_id, sort_order);
   `);
 
-  // Additive columns for DBs created before sheet metadata existed.
+  // Additive columns for DBs created before sheet metadata / redesign fields.
   ensureColumn(db, 'artists', 'external_id', 'TEXT');
   ensureColumn(db, 'artists', 'notes', 'TEXT');
+  ensureColumn(db, 'artists', 'picture_credit', 'TEXT');
+  ensureColumn(db, 'artists', 'picture_source_url', 'TEXT');
+  ensureColumn(db, 'artists', 'origin_country', 'TEXT');
+  ensureColumn(db, 'artists', 'based_countries', 'TEXT');
+
+  ensureColumn(db, 'works', 'external_id', 'TEXT');
+  ensureColumn(db, 'works', 'year', 'TEXT');
+  ensureColumn(db, 'works', 'type', 'TEXT');
+  ensureColumn(db, 'works', 'address', 'TEXT');
+  ensureColumn(db, 'works', 'coords_precision', 'TEXT');
+  ensureColumn(db, 'works', 'status', "TEXT NOT NULL DEFAULT 'Check'");
+  ensureColumn(db, 'works', 'about', 'TEXT');
+  ensureColumn(db, 'works', 'note', 'TEXT');
+  ensureColumn(db, 'works', 'source_url', 'TEXT');
+
   db.exec(
     'CREATE UNIQUE INDEX IF NOT EXISTS idx_artists_external_id ON artists(external_id)'
+  );
+  db.exec(
+    'CREATE UNIQUE INDEX IF NOT EXISTS idx_works_external_id ON works(external_id)'
+  );
+  db.exec(
+    'CREATE INDEX IF NOT EXISTS idx_work_photos_work ON work_photos(work_id, sort_order)'
   );
 }
 
@@ -139,7 +173,7 @@ function bootstrapAdmin(db) {
 function createDb(options = {}) {
   const db = openDb();
   bootstrapAdmin(db);
-  // Empty artists table → seed from backend/data/artists.csv (Render-friendly).
+  // Empty artists table → seed from backend/data/*.csv (Render-friendly).
   if (options.seedArtists !== false) {
     seedArtistsFromCsv(db, options.seedArtistsOptions || {});
   }

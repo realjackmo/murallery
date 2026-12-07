@@ -1,14 +1,15 @@
 'use strict';
 
 /**
- * CLI: import/seed artists from backend/data/artists.csv
+ * CLI: import/seed artists (+ works + photos) from backend/data/*.csv
  *
  *   npm run import:artists
  *   npm run import:artists -- --force
  *   npm run import:artists -- --csv /path/to.csv --force
  *
  * Default: only seeds when the artists table is empty.
- * --force clears artists (+ cascading works) and re-imports.
+ * --force clears artists (+ cascading works/photos) and re-imports.
+ * SEED_WORKS=0 skips works.csv / work_photos.csv.
  */
 
 const path = require('path');
@@ -34,6 +35,8 @@ const result = seedArtistsFromCsv(db, {
   csvPath: args.csvPath,
 });
 const count = db.prepare('SELECT COUNT(*) AS n FROM artists').get().n;
+const worksCount = db.prepare('SELECT COUNT(*) AS n FROM works').get().n;
+const photosCount = db.prepare('SELECT COUNT(*) AS n FROM work_photos').get().n;
 const sample = db
   .prepare(
     `SELECT slug, name, status, external_id
@@ -46,6 +49,8 @@ const sample = db
 console.log(`[import:artists] db=${resolveDbPath()}`);
 console.log(`[import:artists] result=${JSON.stringify(result)}`);
 console.log(`[import:artists] artists_count=${count}`);
+console.log(`[import:artists] works_count=${worksCount}`);
+console.log(`[import:artists] work_photos_count=${photosCount}`);
 console.log(`[import:artists] sample=${JSON.stringify(sample)}`);
 db.close();
 
