@@ -183,12 +183,12 @@ function mapsUrl(lat, lng) {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${lat},${lng}`)}`;
 }
 
-function layout({ title, body, description, scripts, wrapClass, currentNav }) {
+function layout({ title, body, description, scripts, wrapClass }) {
   const scriptTags = (scripts || [])
     .map((src) => `<script src="${escapeHtml(src)}" defer></script>`)
     .join('\n  ');
   const wrap = wrapClass || 'wrap';
-  const artistsCurrent = currentNav === 'artists' ? ' aria-current="page"' : '';
+  // Public chrome matches murallery.com: Home + Journal only (no Artists / Login).
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -206,7 +206,7 @@ function layout({ title, body, description, scripts, wrapClass, currentNav }) {
 <body>
   <header class="site-header">
     <div class="${wrap}">
-      <a class="brand" href="/artists" aria-label="Murallery artists">
+      <a class="brand" href="${escapeHtml(SITE_URL)}/" aria-label="Murallery">
         <svg viewBox="0 0 100 110" aria-hidden="true">
           <path d="M50 6C29 6 14 21 14 41c0 24 36 55 36 55s36-31 36-55C86 21 71 6 50 6Z" fill="#16161A"/>
           <path d="M34 54V30l16 15 16-15v24" fill="none" stroke="#FF8EC2" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
@@ -216,7 +216,6 @@ function layout({ title, body, description, scripts, wrapClass, currentNav }) {
       <nav class="nav" aria-label="Main">
         <a href="${escapeHtml(SITE_URL)}/">Home</a>
         <a href="${escapeHtml(SITE_URL)}/blog/">Journal</a>
-        <a href="/artists"${artistsCurrent}>Artists</a>
       </nav>
     </div>
   </header>
@@ -412,7 +411,6 @@ function createPublicArtistsRouter(db) {
         description: 'Murallery artists and mural works.',
         body,
         wrapClass: 'wrap wrap-wide',
-        currentNav: 'artists',
         scripts: total ? ['/js/artists-filters.js'] : [],
       })
     );
@@ -433,7 +431,6 @@ function createPublicArtistsRouter(db) {
         layout({
           title: 'Not found',
           body: `<div class="list-hero"><h1>Artist not found</h1><p><a href="/artists">Back to artists</a></p></div>`,
-          currentNav: 'artists',
         })
       );
     }
@@ -644,7 +641,6 @@ function createPublicArtistsRouter(db) {
         title: artist.name,
         description: artist.short_bio || `${artist.name} on Murallery`,
         body,
-        currentNav: 'artists',
         scripts,
       })
     );

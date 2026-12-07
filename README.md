@@ -41,7 +41,7 @@ node scripts/build-blog-index.mjs          # rewrites blog/index.html
 node scripts/build-blog-index.mjs --check  # exits 1 if the list is out of date (CI)
 ```
 
-Drafts: add `<meta name="robots" content="noindex">` (or name the folder `_…`) to leave a post out of the list. Artists links on Journal pages point at `https://murallery-j0sv.onrender.com/artists`.
+Drafts: add `<meta name="robots" content="noindex">` (or name the folder `_…`) to leave a post out of the list. Public headers show Home + Blog/Journal only (no Artists or Login); Artists stay reachable via admin / direct URL.
 
 ## Admin (static Pages placeholder)
 
