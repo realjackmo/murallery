@@ -1,6 +1,7 @@
 'use strict';
 
 const express = require('express');
+const { requireAdmin } = require('../middleware/requireAuth');
 
 const SITE_URL = (process.env.SITE_URL || 'https://murallery.com').replace(/\/$/, '');
 const PIN_SVG = `<svg viewBox="0 0 100 114" aria-hidden="true"><path d="M50 6C29 6 14 21 14 41c0 24 36 55 36 55s36-31 36-55C86 21 71 6 50 6Z" fill="#FF8EC2"/><path d="M34 54V30l16 15 16-15v24" fill="none" stroke="#16161A" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
@@ -183,18 +184,21 @@ function mapsUrl(lat, lng) {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${lat},${lng}`)}`;
 }
 
-function layout({ title, body, description, scripts, wrapClass }) {
+function layout({ title, body, description, scripts, wrapClass, currentNav }) {
   const scriptTags = (scripts || [])
     .map((src) => `<script src="${escapeHtml(src)}" defer></script>`)
     .join('\n  ');
   const wrap = wrapClass || 'wrap';
-  // Public chrome matches murallery.com: Home + Blog only (no Artists / Login).
+  const artistsCurrent = currentNav === 'artists' ? ' aria-current="page"' : '';
+  // Artists HTML is admin-only (requireAdmin on the router). Nav links the admin sections;
+  // public murallery.com chrome stays Home + Blog only and does not link here.
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>${escapeHtml(title)} · Murallery</title>
+  <title>${escapeHtml(title)} · Murallery Admin</title>
+  <meta name="robots" content="noindex,nofollow">
   <meta name="description" content="${escapeHtml(description || 'Street artists and mural works on Murallery.')}">
   <meta name="theme-color" content="#FF8EC2">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -206,17 +210,22 @@ function layout({ title, body, description, scripts, wrapClass }) {
 <body>
   <header class="site-header">
     <div class="${wrap}">
-      <a class="brand" href="${escapeHtml(SITE_URL)}/" aria-label="Murallery">
+      <a class="brand" href="/admin" aria-label="Murallery admin">
         <svg viewBox="0 0 100 110" aria-hidden="true">
           <path d="M50 6C29 6 14 21 14 41c0 24 36 55 36 55s36-31 36-55C86 21 71 6 50 6Z" fill="#16161A"/>
           <path d="M34 54V30l16 15 16-15v24" fill="none" stroke="#FF8EC2" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
         <span>Murallery</span>
       </a>
-      <nav class="nav" aria-label="Main">
-        <a href="${escapeHtml(SITE_URL)}/">Home</a>
-        <a href="${escapeHtml(SITE_URL)}/blog/">Blog</a>
+      <nav class="admin-nav" aria-label="Admin">
+        <a href="/admin/waitlist">Waiting list</a>
+        <a href="/admin/blog">Blog</a>
+        <a href="/artists"${artistsCurrent}>Artists</a>
       </nav>
+      <div class="header-meta">
+        <a class="admin-manage-link" href="/admin/artists">Manage</a>
+        <button type="button" id="logout-btn">Log out</button>
+      </div>
     </div>
   </header>
   <main class="artists-main">
@@ -225,6 +234,7 @@ function layout({ title, body, description, scripts, wrapClass }) {
     </div>
   </main>
   ${scriptTags}
+  <script src="/js/admin-shell.js" defer></script>
 </body>
 </html>`;
 }
@@ -255,6 +265,7 @@ function matchesFilters(artist, q, country, status) {
 
 function createPublicArtistsRouter(db) {
   const router = express.Router();
+  router.use(requireAdmin);
 
   router.get('/', (req, res) => {
     const q = String(req.query.q || '').trim();
@@ -368,7 +379,7 @@ function createPublicArtistsRouter(db) {
 
     const body = `
 <nav class="list-crumbs" aria-label="Breadcrumb"><ol class="breadcrumb">
-  <li><a href="${escapeHtml(SITE_URL)}/">Home</a></li>
+  <li><a href="/admin">Admin</a></li>
   <li><span aria-current="page">Artists</span></li>
 </ol></nav>
 <div class="list-hero">
@@ -441,6 +452,7 @@ function createPublicArtistsRouter(db) {
         description: 'Murallery artists and mural works.',
         body,
         wrapClass: 'wrap wrap-wide',
+        currentNav: 'artists',
         scripts: total ? ['/js/artists-filters.js'] : [],
       })
     );
@@ -503,7 +515,7 @@ function createPublicArtistsRouter(db) {
       req.user.role === 'admin';
 
     const editLink = isAdmin
-      ? `<a class="edit-link" href="/admin?artist=${artist.id}">Edit artist</a>`
+      ? `<a class="edit-link" href="/admin/artists?artist=${artist.id}">Edit artist</a>`
       : '';
 
     let photoHtml;
@@ -645,7 +657,7 @@ function createPublicArtistsRouter(db) {
     const body = `
 <div class="crumb-row">
   <nav aria-label="Breadcrumb"><ol class="breadcrumb">
-    <li><a href="${escapeHtml(SITE_URL)}/">Home</a></li>
+    <li><a href="/admin">Admin</a></li>
     <li><a href="/artists">Artists</a></li>
     <li><span aria-current="page">${escapeHtml(artist.name)}</span></li>
   </ol></nav>
@@ -671,6 +683,7 @@ function createPublicArtistsRouter(db) {
         title: artist.name,
         description: artist.short_bio || `${artist.name} on Murallery`,
         body,
+        currentNav: 'artists',
         scripts,
       })
     );

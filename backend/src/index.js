@@ -100,8 +100,9 @@ app.use('/api/artists', createArtistsRouter(db));
 app.use('/artists', createPublicArtistsRouter(db));
 
 app.get('/login', (req, res) => {
-  if (req.isAuthenticated && req.isAuthenticated()) {
-    return res.redirect('/admin');
+  if (req.isAuthenticated && req.isAuthenticated() && req.user && req.user.role === 'admin') {
+    const next = typeof req.query.next === 'string' && req.query.next.startsWith('/') ? req.query.next : '/admin';
+    return res.redirect(next);
   }
   res.sendFile(path.join(publicDir, 'login.html'));
 });
@@ -110,8 +111,20 @@ app.get('/admin', requireAdmin, (req, res) => {
   res.sendFile(path.join(publicDir, 'admin.html'));
 });
 
+app.get('/admin/waitlist', requireAdmin, (req, res) => {
+  res.sendFile(path.join(publicDir, 'admin-waitlist.html'));
+});
+
+app.get('/admin/blog', requireAdmin, (req, res) => {
+  res.sendFile(path.join(publicDir, 'admin-blog.html'));
+});
+
+app.get('/admin/artists', requireAdmin, (req, res) => {
+  res.sendFile(path.join(publicDir, 'admin-artists.html'));
+});
+
 app.get('/', (req, res) => {
-  if (req.isAuthenticated && req.isAuthenticated()) {
+  if (req.isAuthenticated && req.isAuthenticated() && req.user && req.user.role === 'admin') {
     return res.redirect('/admin');
   }
   res.redirect('/login');

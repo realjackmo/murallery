@@ -18,10 +18,17 @@ function requireAdmin(req, res, next) {
   }
 
   if (req.accepts('html') && !req.path.startsWith('/api/')) {
-    return res.redirect('/login');
+    if (req.isAuthenticated && req.isAuthenticated()) {
+      // Signed in but not admin — send to login without bouncing back into admin.
+      return res.redirect('/login');
+    }
+    return res.redirect('/login?next=' + encodeURIComponent(req.originalUrl || '/admin'));
   }
 
-  return res.status(403).json({ error: 'Admin access required.' });
+  if (req.isAuthenticated && req.isAuthenticated()) {
+    return res.status(403).json({ error: 'Admin access required.' });
+  }
+  return res.status(401).json({ error: 'Authentication required.' });
 }
 
 module.exports = { requireAuth, requireAdmin };

@@ -37,7 +37,7 @@ function createAuthRouter() {
     req.logout((err) => {
       if (err) return next(err);
       req.session.destroy(() => {
-        res.clearCookie('connect.sid');
+        res.clearCookie('murallery.sid');
         res.json({ ok: true });
       });
     });

@@ -5,10 +5,14 @@ Node/Express API and admin UI for Murallery. The marketing site stays static on 
 ## What it does
 
 - **Login** at `/login` — email/password and optional Google OAuth
-- **Admin** at `/admin` (session-protected) — waitlist CRUD + blog post CRUD + artists/works CRUD
+- **Admin hub** at `/admin` (admin session required) with separate pages:
+  - `/admin/waitlist` — waitlist CRUD
+  - `/admin/blog` — blog post CRUD
+  - `/artists` — browse/filter roster (admin-only HTML)
+  - `/admin/artists` — artists/works CRUD, CSV import/export
 - **Public waitlist signup** — `POST /api/waitlist` with `{ "email": "..." }` (for when the home form points here)
 - **Public blog JSON** — `GET /api/blog/public` and `GET /api/blog/public/:slug` (for eventual static export)
-- **Public artists** — HTML at `/artists` and `/artists/:slug`; JSON at `/api/artists/public` and `/api/artists/public/:slug`
+- **Artists JSON** — `/api/artists/public` and `/api/artists/public/:slug` (HTML artist pages require admin login; not linked from public Home/Blog chrome)
 
 ## Stack
 
@@ -60,7 +64,7 @@ On boot, if the `artists` table is **empty**, the server seeds from:
 - [`data/works.csv`](./data/works.csv) — 135 works (skip with `SEED_WORKS=0`)
 - [`data/work_photos.csv`](./data/work_photos.csv) — 24 work photos
 
-This is intentional for Render free tier: ephemeral SQLite resets still recreate public `/artists` pages.
+This is intentional for Render free tier: ephemeral SQLite resets still recreate the admin `/artists` roster.
 
 | Artists CSV column | DB field |
 | --- | --- |
