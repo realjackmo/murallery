@@ -77,21 +77,27 @@ Public Pages assets (not the Render admin/API):
 
 | File | Role |
 | --- | --- |
-| `js/site.js` | Cookie consent, GA4 loader (placeholder-safe), UTM capture, footer social links |
+| `js/site-config.js` | Single config: `GTM_CONTAINER_ID`, social URLs, consent/UTM keys |
+| `js/gtm-boot.js` | Consent Mode v2 defaults + standard GTM head loader (`gtm.js`) |
+| `js/site.js` | Cookie banner, consent updates, dataLayer events, UTM, footer social |
 | `privacy.html` | Plain-language privacy & cookie policy |
 | `sitemap.xml` | Public URLs only (home, blog, posts, privacy) |
 | `robots.txt` | Points at the sitemap; disallows `/admin` |
 | `og.png` | Default 1200×630 share image |
 
-Cookie consent is remembered in `localStorage`. GA4 loads **only** after Accept, and **only** when `GA4_MEASUREMENT_ID` in `js/site.js` is no longer the `G-XXXXXXXXXX` placeholder. Waitlist submits fire `waitlist_submit` / `waitlist_success` / `waitlist_error` via `gtag` when consented. Landing `utm_*` + referrer are stored in `sessionStorage` and sent as an optional `utm` object on the waitlist API JSON body (Formspree body unchanged).
+**Google Tag Manager** container `GTM-M6NQDDNB` loads on every public page (head script + `<noscript>` iframe). Before the loader, Consent Mode v2 defaults `analytics_storage`, `ad_storage`, `ad_user_data`, and `ad_personalization` to **denied**. Accept (or a remembered Accept) calls `consent update` → **granted**. Decline keeps storage denied.
 
-Footer social links render only from non-empty entries in `SOCIAL_LINKS` inside `js/site.js` (empty by default — no placeholder URLs).
+**GA4 belongs in GTM.** The standalone GA4/`gtag.js` loader stays disabled while `GTM_CONTAINER_ID` is set (avoids double-counting). Configure the GA4 tag inside the GTM container.
+
+Cookie consent is remembered in `localStorage`. Waitlist submits push `waitlist_submit` / `waitlist_success` / `waitlist_error` to `dataLayer` when consented (for GTM triggers). Landing `utm_*` + referrer are stored in `sessionStorage` and sent as an optional `utm` object on the waitlist API JSON body (Formspree body unchanged).
+
+Footer social links render only from non-empty entries in `SOCIAL_LINKS` inside `js/site-config.js` (empty by default — no placeholder URLs).
 
 ### What Jack must supply
 
-1. **GA4 Measurement ID** — replace `G-XXXXXXXXXX` in `js/site.js`.
+1. **GTM** — container ID is already `GTM-M6NQDDNB` in `js/site-config.js`; publish a GA4 tag (and any other tags) inside that container.
 2. **Google Search Console** DNS (or HTML) verification for `murallery.com`.
-3. **Social profile URLs** — fill `SOCIAL_LINKS` in `js/site.js` when ready (Instagram, X, etc.).
+3. **Social profile URLs** — fill `SOCIAL_LINKS` in `js/site-config.js` when ready (Instagram, X, etc.).
 
 ## Brand assets
 

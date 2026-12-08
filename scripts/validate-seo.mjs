@@ -73,7 +73,10 @@ for (const page of pages) {
     ['twitter:description', /name="twitter:description"/],
     ['twitter:image', /name="twitter:image" content="https:\/\/murallery\.com\/og\.png"/],
     ['favicon', /rel="icon" href="\/favicon\.svg"/],
+    ['site-config.js', /src="\/js\/site-config\.js"/],
+    ['gtm-boot.js', /src="\/js\/gtm-boot\.js"/],
     ['site.js', /src="\/js\/site\.js"/],
+    ['gtm noscript', /ns\.html\?id=GTM-M6NQDDNB/],
     ['privacy footer', /href="\/privacy\.html"/],
     ['footer social host', /data-footer-social/]
   ]);

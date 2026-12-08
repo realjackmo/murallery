@@ -1,41 +1,29 @@
 /**
- * Murallery public-site helpers: config, cookie consent, GA4, UTM capture,
- * analytics events, and footer social links.
+ * Murallery public-site helpers: cookie consent, Consent Mode updates,
+ * dataLayer events, UTM capture, and footer social links.
  *
- * Include on every public page:
+ * Load after site-config.js + gtm-boot.js (those belong in <head>):
  *   <script src="/js/site.js" defer></script>
  */
 (function (global) {
   "use strict";
 
-  // ---------------------------------------------------------------------------
-  // Site config — edit these constants only.
-  // ---------------------------------------------------------------------------
-  var GA4_PLACEHOLDER = "G-XXXXXXXXXX";
+  var cfg = global.MuralleryConfig || {};
 
-  /**
-   * Google Analytics 4 Measurement ID.
-   * Replace the placeholder with the real ID from GA4 (Admin → Data streams).
-   * While this equals GA4_PLACEHOLDER, the gtag script will NOT load.
-   */
-  var GA4_MEASUREMENT_ID = "G-XXXXXXXXXX"; // PLACEHOLDER — do not load until replaced
-
-  /**
-   * Footer social links. Only non-empty URLs are rendered.
-   * Leave empty until Jack supplies real profile URLs.
-   */
-  var SOCIAL_LINKS = {
+  var GA4_PLACEHOLDER = cfg.GA4_PLACEHOLDER || "G-XXXXXXXXXX";
+  var GA4_MEASUREMENT_ID = cfg.GA4_MEASUREMENT_ID || GA4_PLACEHOLDER;
+  var GTM_CONTAINER_ID = String(cfg.GTM_CONTAINER_ID || "").trim();
+  var SOCIAL_LINKS = cfg.SOCIAL_LINKS || {
     instagram: "",
     twitter: "",
     tiktok: "",
     youtube: "",
     bluesky: ""
   };
-
-  var CONTACT_EMAIL = "psss@murellary.com";
-  var CONSENT_KEY = "murallery_cookie_consent";
-  var UTM_KEY = "murallery_utm";
-  var SITE_ORIGIN = "https://murallery.com";
+  var CONTACT_EMAIL = cfg.CONTACT_EMAIL || "psss@murellary.com";
+  var CONSENT_KEY = cfg.CONSENT_KEY || "murallery_cookie_consent";
+  var UTM_KEY = cfg.UTM_KEY || "murallery_utm";
+  var SITE_ORIGIN = cfg.SITE_ORIGIN || "https://murallery.com";
 
   var SOCIAL_LABELS = {
     instagram: "Instagram",
@@ -43,6 +31,20 @@
     tiktok: "TikTok",
     youtube: "YouTube",
     bluesky: "Bluesky"
+  };
+
+  var CONSENT_GRANTED = {
+    analytics_storage: "granted",
+    ad_storage: "granted",
+    ad_user_data: "granted",
+    ad_personalization: "granted"
+  };
+
+  var CONSENT_DENIED = {
+    analytics_storage: "denied",
+    ad_storage: "denied",
+    ad_user_data: "denied",
+    ad_personalization: "denied"
   };
 
   // ---------------------------------------------------------------------------
@@ -101,7 +103,7 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Cookie consent + GA4
+  // Cookie consent + Consent Mode / GTM / optional standalone GA4
   // ---------------------------------------------------------------------------
   function getConsent() {
     try {
@@ -119,22 +121,45 @@
     }
   }
 
+  function isGtmEnabled() {
+    return !!GTM_CONTAINER_ID;
+  }
+
   function isGa4Ready() {
     var id = String(GA4_MEASUREMENT_ID || "").trim();
     return id && id !== GA4_PLACEHOLDER;
   }
 
+  function ensureGtag() {
+    global.dataLayer = global.dataLayer || [];
+    if (typeof global.gtag !== "function") {
+      global.gtag = function gtag() {
+        global.dataLayer.push(arguments);
+      };
+    }
+    return global.gtag;
+  }
+
+  function updateConsentMode(state) {
+    try {
+      ensureGtag()("consent", "update", state);
+    } catch (err) {
+      /* ignore */
+    }
+  }
+
+  /**
+   * Standalone GA4 loader — disabled whenever GTM is configured.
+   * Configure GA4 inside the GTM container to avoid double-counting.
+   */
   function loadGa4() {
+    if (isGtmEnabled()) return;
     if (!isGa4Ready()) return;
     if (global.__muralleryGa4Loaded) return;
     global.__muralleryGa4Loaded = true;
 
     var id = String(GA4_MEASUREMENT_ID).trim();
-    global.dataLayer = global.dataLayer || [];
-    function gtag() {
-      global.dataLayer.push(arguments);
-    }
-    global.gtag = gtag;
+    var gtag = ensureGtag();
     gtag("js", new Date());
     gtag("config", id, { anonymize_ip: true });
 
@@ -144,14 +169,39 @@
     document.head.appendChild(script);
   }
 
+  function enableAnalytics() {
+    updateConsentMode(CONSENT_GRANTED);
+    loadGa4();
+  }
+
+  function disableAnalytics() {
+    updateConsentMode(CONSENT_DENIED);
+  }
+
+  /**
+   * Push waitlist (and other) events to dataLayer for GTM triggers.
+   * Also mirrors via gtag('event') when a standalone GA4 path is active.
+   */
   function trackEvent(name, params) {
     if (getConsent() !== "accepted") return;
-    if (!isGa4Ready()) return;
-    if (typeof global.gtag !== "function") return;
+    global.dataLayer = global.dataLayer || [];
+    var payload = { event: name };
+    if (params && typeof params === "object") {
+      Object.keys(params).forEach(function (key) {
+        payload[key] = params[key];
+      });
+    }
     try {
-      global.gtag("event", name, params || {});
+      global.dataLayer.push(payload);
     } catch (err) {
       /* ignore */
+    }
+    if (!isGtmEnabled() && isGa4Ready() && typeof global.gtag === "function") {
+      try {
+        global.gtag("event", name, params || {});
+      } catch (err) {
+        /* ignore */
+      }
     }
   }
 
@@ -209,7 +259,7 @@
     banner.innerHTML =
       '<div class="murallery-consent__inner">' +
       '<p class="murallery-consent__copy">' +
-      "We use optional analytics cookies to understand how Murallery is used. " +
+      "We use optional analytics cookies (via Google Tag Manager) to understand how Murallery is used. " +
       'See our <a href="/privacy.html">Privacy &amp; cookies</a> policy. ' +
       "You can accept or decline." +
       "</p>" +
@@ -222,11 +272,12 @@
     banner.querySelector(".murallery-consent__accept").addEventListener("click", function () {
       setConsent("accepted");
       hideBanner(banner);
-      loadGa4();
+      enableAnalytics();
     });
     banner.querySelector(".murallery-consent__decline").addEventListener("click", function () {
       setConsent("declined");
       hideBanner(banner);
+      disableAnalytics();
     });
 
     document.body.appendChild(banner);
@@ -235,10 +286,14 @@
   function initConsent() {
     var consent = getConsent();
     if (consent === "accepted") {
-      loadGa4();
+      // gtm-boot already granted Consent Mode when GTM is present; keep standalone GA4 path in sync.
+      enableAnalytics();
       return;
     }
-    if (consent === "declined") return;
+    if (consent === "declined") {
+      disableAnalytics();
+      return;
+    }
     if (document.readyState === "loading") {
       document.addEventListener("DOMContentLoaded", showConsentBanner);
     } else {
@@ -293,6 +348,7 @@
   // Public API
   // ---------------------------------------------------------------------------
   var api = {
+    GTM_CONTAINER_ID: GTM_CONTAINER_ID,
     GA4_MEASUREMENT_ID: GA4_MEASUREMENT_ID,
     GA4_PLACEHOLDER: GA4_PLACEHOLDER,
     SOCIAL_LINKS: SOCIAL_LINKS,
@@ -301,7 +357,8 @@
     getConsent: getConsent,
     getUtm: getUtm,
     trackEvent: trackEvent,
-    isGa4Ready: isGa4Ready
+    isGa4Ready: isGa4Ready,
+    isGtmEnabled: isGtmEnabled
   };
 
   global.MurallerySite = api;
