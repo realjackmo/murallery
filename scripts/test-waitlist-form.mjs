@@ -22,8 +22,21 @@ assert.match(html, /Promise\.allSettled\(\[postFormspree\(email\),\s*postWaitlis
 assert.match(html, /var submitting = false/);
 assert.match(html, /if \(submitting \|\| button\.disabled\) return/);
 assert.match(html, /results\.some\(function \(result\) \{\s*return result\.status === "fulfilled"/);
+assert.match(html, /track\("waitlist_submit"\)/);
+assert.match(html, /track\("waitlist_success"\)/);
+assert.match(html, /track\("waitlist_error"\)/);
+assert.match(html, /payload\.utm\s*=\s*utm/);
+assert.match(html, /Formspree body stays email/);
 assert.doesNotMatch(html, /action="https:\/\/murallery-j0sv\.onrender\.com\/api\/waitlist"/);
 assert.ok(html.includes(WAITLIST), 'waitlist API URL must still be present for the JSON POST');
+assert.ok(html.includes('src="/js/site.js"'), 'homepage must load shared site.js');
+
+const siteJs = fs.readFileSync(path.join(root, 'js/site.js'), 'utf8');
+assert.match(siteJs, /GA4_MEASUREMENT_ID\s*=\s*"G-XXXXXXXXXX"/);
+assert.match(siteJs, /GA4_PLACEHOLDER\s*=\s*"G-XXXXXXXXXX"/);
+assert.match(siteJs, /instagram:\s*""/);
+assert.ok(siteJs.includes('murallery_cookie_consent'), 'consent localStorage key');
+assert.ok(siteJs.includes('murallery_utm'), 'utm sessionStorage key');
 
 const require = createRequire(import.meta.url);
 const { parseAllowedOrigins } = require(path.join(root, 'backend/src/middleware/cors.js'));
@@ -34,4 +47,4 @@ const origins = parseAllowedOrigins();
 assert.ok(origins.includes('https://murallery.com'));
 assert.ok(origins.includes('https://www.murallery.com'));
 
-console.log('ok — Formspree + waitlist dual-submit contract and CORS defaults');
+console.log('ok — Formspree + waitlist dual-submit contract, analytics hooks, and CORS defaults');

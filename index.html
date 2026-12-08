@@ -8,11 +8,31 @@
   <meta name="theme-color" content="#FF8EC2">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="canonical" href="https://murallery.com/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Murallery">
   <meta property="og:title" content="Murallery · The city is the gallery">
   <meta property="og:description" content="A map of murals and graffiti, with the artists behind them. Coming soon.">
   <meta property="og:image" content="https://murallery.com/og.png">
-  <meta property="og:url" content="https://murallery.com">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:url" content="https://murallery.com/">
   <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Murallery · The city is the gallery">
+  <meta name="twitter:description" content="A map of murals and graffiti, with the artists behind them. Coming soon.">
+  <meta name="twitter:image" content="https://murallery.com/og.png">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "name": "Murallery",
+    "url": "https://murallery.com/",
+    "logo": "https://murallery.com/apple-touch-icon.png",
+    "email": "psss@murellary.com",
+    "description": "A map of murals and graffiti, with the stories and the artists behind them.",
+    "sameAs": []
+  }
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Unbounded:wght@600;800&display=swap" rel="stylesheet">
@@ -275,6 +295,12 @@
       text-decoration:none;
     }
     .site-footer a:hover{text-decoration:underline}
+    .site-footer__links{
+      display:flex;
+      flex-wrap:wrap;
+      align-items:center;
+      gap:8px 16px;
+    }
 
     @media (max-width:420px){
       #waitlist button{width:100%}
@@ -366,10 +392,15 @@
   <footer class="site-footer">
     <div class="wrap">
       <div>© 2026 Murallery</div>
-      <a href="mailto:psss@murellary.com">psss@murellary.com</a>
+      <div class="site-footer__links">
+        <a href="/privacy.html">Privacy</a>
+        <a href="mailto:psss@murellary.com">psss@murellary.com</a>
+        <span data-footer-social></span>
+      </div>
     </div>
   </footer>
 
+  <script src="/js/site.js" defer></script>
   <script>
     (function () {
       var form = document.getElementById("waitlist");
@@ -403,7 +434,21 @@
         return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value).trim());
       }
 
+      function track(name, params) {
+        if (window.MurallerySite && typeof window.MurallerySite.trackEvent === "function") {
+          window.MurallerySite.trackEvent(name, params);
+        }
+      }
+
+      function utmPayload() {
+        if (window.MurallerySite && typeof window.MurallerySite.getUtm === "function") {
+          return window.MurallerySite.getUtm();
+        }
+        return null;
+      }
+
       function postFormspree(email) {
+        // Formspree body stays email (+ honeypot) only — no UTM extras.
         var body = new FormData(form);
         body.set("email", email);
         return fetch(formspreeUrl(), {
@@ -417,17 +462,22 @@
       }
 
       function postWaitlist(email) {
+        var payload = { email: email };
+        var utm = utmPayload();
+        if (utm && typeof utm === "object") {
+          payload.utm = utm;
+        }
         return fetch(waitlistUrl(), {
           method: "POST",
           headers: {
             Accept: "application/json",
             "Content-Type": "application/json"
           },
-          body: JSON.stringify({ email: email })
+          body: JSON.stringify(payload)
         }).then(function (response) {
           if (!response.ok) {
-            return response.json().catch(function () { return {}; }).then(function (payload) {
-              throw new Error((payload && payload.error) || "Waitlist request failed");
+            return response.json().catch(function () { return {}; }).then(function (body) {
+              throw new Error((body && body.error) || "Waitlist request failed");
             });
           }
           return response;
@@ -456,6 +506,7 @@
         submitting = true;
         button.disabled = true;
         setStatus("");
+        track("waitlist_submit");
 
         // Fire Formspree + backend waitlist together. One success is enough for UX.
         Promise.allSettled([postFormspree(email), postWaitlist(email)])
@@ -464,10 +515,12 @@
               return result.status === "fulfilled";
             });
             if (anyOk) {
+              track("waitlist_success");
               form.reset();
               setStatus("You're on the list. See you on the streets.");
               return;
             }
+            track("waitlist_error");
             setStatus("Something went wrong. Try again in a moment.");
           })
           .finally(function () {

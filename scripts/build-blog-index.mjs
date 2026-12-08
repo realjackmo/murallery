@@ -79,7 +79,7 @@ function readPost(slug) {
   const by = parseByline(html);
   const og = meta(html, 'property', 'og:title')[0];
   const h1 = (html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i) || [])[1];
-  const title = (og || (h1 && text(h1)) || slug).replace(/\s*·\s*Murallery (?:Blog|Journal)\s*$/i, '');
+  const title = (og || (h1 && text(h1)) || slug).replace(/\s*·\s*Murallery(?:\s+(?:Blog|Journal))?\s*$/i, '');
   const date = meta(html, 'property', 'article:published_time')[0]?.slice(0, 10) || by.date || '';
   const excerpt = meta(html, 'name', 'description')[0] || '';
   if (!date) console.warn(`! ${slug}: no date found (add <meta property="article:published_time">)`);
