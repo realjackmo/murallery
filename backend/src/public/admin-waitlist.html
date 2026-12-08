@@ -46,6 +46,11 @@
             <h2>Emails</h2>
           </div>
           <div class="toolbar">
+            <label class="export-option" for="waitlist-exclude-unsubscribed">
+              <input id="waitlist-exclude-unsubscribed" type="checkbox" checked>
+              Exclude unsubscribed
+            </label>
+            <a class="btn btn-secondary" id="export-waitlist-btn" href="/api/waitlist/export.csv?exclude_unsubscribed=1">Export CSV</a>
             <button class="btn" type="button" id="add-waitlist-btn">Add email</button>
           </div>
         </div>
@@ -60,6 +65,7 @@
               <tr>
                 <th>Email</th>
                 <th>Source</th>
+                <th>Status</th>
                 <th>Added</th>
                 <th>Notes</th>
                 <th><span class="sr-only">Actions</span></th>

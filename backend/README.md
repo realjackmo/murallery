@@ -6,11 +6,12 @@ Node/Express API and admin UI for Murallery. The marketing site stays static on 
 
 - **Login** at `/login` — email/password and optional Google OAuth
 - **Admin hub** at `/admin` (admin session required) with separate pages:
-  - `/admin/waitlist` — waitlist CRUD
+  - `/admin/waitlist` — waitlist CRUD, status, CSV export
   - `/admin/blog` — blog post CRUD
   - `/artists` — browse/filter roster (admin-only HTML)
   - `/admin/artists` — artists/works CRUD, CSV import/export
-- **Public waitlist signup** — `POST /api/waitlist` with `{ "email": "..." }` (for when the home form points here)
+- **Public waitlist signup** — `POST /api/waitlist` with `{ "email": "..." }` and optional `{ "utm": { "utm_source", "utm_medium", "utm_campaign", "referrer" } }`
+- **Public unsubscribe** — `GET /unsubscribe?token=...` marks the row unsubscribed and shows a confirmation page (no outbound email yet; tokens appear in CSV export)
 - **Public blog JSON** — `GET /api/blog/public` and `GET /api/blog/public/:slug` (for eventual static export)
 - **Artists JSON** — `/api/artists/public` and `/api/artists/public/:slug` (HTML artist pages require admin login; not linked from public Home/Blog chrome)
 
@@ -26,7 +27,7 @@ Node/Express API and admin UI for Murallery. The marketing site stays static on 
 | Table | Purpose |
 | --- | --- |
 | `users` | Admin accounts (`email`, optional `password_hash`, optional `google_id`) |
-| `waitlist_emails` | Waitlist (`email`, `source`, `notes`, `created_at`) |
+| `waitlist_emails` | Waitlist (`email`, `source`, `notes`, optional UTM/`referrer`, `unsubscribed`, `unsubscribe_token`, `created_at`) |
 | `blog_posts` | Posts (`slug`, `title`, `body`, `body_format` markdown\|html, `published`, dates) |
 | `artists` | Artist profiles (`slug`, `name`, `picture_url`, `picture_credit`, `picture_source_url`, `origin`, `based_in`, `origin_country`, `based_countries`, `status`, `short_bio`, `instagram`, `website`, optional `external_id`, `notes`) |
 | `works` | Mural/work pins (`artist_id`, optional `external_id`, `name`, `year`, `type`, `country`, `city`, `address`, `lat`, `lng`, `coords_precision`, `status`, `about`, `note`, `source_url`) |
@@ -125,11 +126,11 @@ See [`.env.example`](./.env.example). Required for a useful local run:
 | `SESSION_SECRET` | Long random string |
 | `SQLITE_PATH` | Default `./data/murallery.sqlite` |
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Bootstrap admin (first start only) |
-| `BASE_URL` | e.g. `http://localhost:3000` — used for Google callback |
+| `BASE_URL` | e.g. `http://localhost:3000` — Google callback + `unsubscribe_url` in waitlist CSV (defaults to `http://localhost:3000`) |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Optional until you enable Google |
 | `CORS_ORIGINS` | Comma-separated origins for public waitlist POST (default `https://murallery.com,https://www.murallery.com`) |
 | `FORMSPREE_FORM_ID` | Live Formspree form ID (`mjywnowo`) — homepage also POSTs here |
-| `SITE_URL` | Public site origin for brand/home links and blog asset URLs (default `https://murallery.com`) |
+| `SITE_URL` | Public site origin for brand/home links, unsubscribe page link, and blog asset URLs (default `https://murallery.com`) |
 | `SEED_ARTISTS` | Set `0` to skip artist CSV seed on boot |
 | `SEED_BLOG` | Set `0` to skip inserting missing Blog posts from `blog/` |
 | `BLOG_SEED_DIR` | Optional override path to static blog folder |
@@ -154,9 +155,33 @@ The static homepage dual-posts on submit:
 1. Formspree (`https://formspree.io/f/mjywnowo`) with the original FormData UX
 2. `POST {BASE_URL}/api/waitlist` with `{ "email": "..." }` so admin **Waiting list / Emails** shows the row (`source=api`)
 
+Optional UTM attribution (unknown keys ignored; values truncated):
+
+```json
+{
+  "email": "friend@example.com",
+  "utm": {
+    "utm_source": "instagram",
+    "utm_medium": "social",
+    "utm_campaign": "launch",
+    "referrer": "https://murallery.com/"
+  }
+}
+```
+
+Payloads without `utm` keep working. Duplicate emails stay deduped (`200` + `alreadyExists: true`; existing row unchanged). Each row gets a stable random `unsubscribe_token` (backfilled on migrate for older DBs).
+
 Either destination succeeding is enough for the success UX; a failure in one does not block the other. CORS allows `https://murallery.com` and
 `https://www.murallery.com` by default (`CORS_ORIGINS` overrides). Helmet
 `Cross-Origin-Resource-Policy` is `cross-origin` so the browser can read the JSON response.
+
+### Admin Email list CSV + unsubscribe
+
+- Admin UI: **Waiting list** shows Subscribed / Unsubscribed status.
+- `GET /api/waitlist/export.csv` (admin session) — columns: `email`, `source`, `utm_source`, `utm_medium`, `utm_campaign`, `referrer`, `created_at`, `unsubscribed`, `unsubscribe_url`.
+- Optional `?exclude_unsubscribed=1` (also a checkbox in the admin toolbar).
+- `unsubscribe_url` is `{BASE_URL}/unsubscribe?token=...` (no outbound email provider yet).
+- Public `GET /unsubscribe?token=...` marks `unsubscribed=1` and renders a simple branded confirmation page.
 
 Admin can always create/edit/delete waitlist rows (sources: `manual`, `api`, `formspree`, `import`).
 Formspree ID `mjywnowo` remains the live Formspree endpoint (also in `FORMSPREE_FORM_ID`).
@@ -240,5 +265,6 @@ Then https://murallery.com/admin/ redirects to `{ADMIN_BASE}/login`.
 | --- | --- |
 | `npm start` | Run server (auto-seeds artists when table empty) |
 | `npm run dev` | Run with `--watch` |
+| `npm test` | Waitlist CORS, UTM, CSV export, and unsubscribe tests |
 | `npm run db:init` | Create/migrate DB + bootstrap admin + seed artists if empty, then exit |
 | `npm run import:artists` | Seed artists/works/photos from `data/*.csv` (no-op if not empty; `--force` replaces) |

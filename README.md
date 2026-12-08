@@ -58,7 +58,7 @@ The Express app itself lives under `backend/` (Render), not Pages.
 The homepage form dual-posts on submit:
 
 1. **Formspree** — same UX as before (`https://formspree.io/f/mjywnowo`, form `action`)
-2. **Backend Email list** — JSON `POST` to `https://murallery-j0sv.onrender.com/api/waitlist` (`source=api` in admin)
+2. **Backend Email list** — JSON `POST` to `https://murallery-j0sv.onrender.com/api/waitlist` (`source=api` in admin). Optional `utm` object (`utm_source`, `utm_medium`, `utm_campaign`, `referrer`) is stored when present. Admin can export CSV (with `unsubscribe_url`) and visitors can opt out via `GET /unsubscribe?token=...` on the backend.
 
 Both fire together. If either succeeds, the visitor still sees the success message; only a total failure shows the error. Duplicate clicks are ignored while a submit is in flight.
 

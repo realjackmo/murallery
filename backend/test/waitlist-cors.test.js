@@ -97,9 +97,41 @@ describe('POST /api/waitlist', () => {
     assert.equal(body.email, email);
 
     const row = db
-      .prepare(`SELECT email, source FROM waitlist_emails WHERE email = ?`)
+      .prepare(`SELECT email, source, unsubscribe_token FROM waitlist_emails WHERE email = ?`)
       .get(email);
     assert.ok(row);
     assert.equal(row.source, 'api');
+    assert.ok(row.unsubscribe_token);
+  });
+
+  it('still allows murallery.com CORS when posting with optional utm', async () => {
+    const app = express();
+    const { createCorsMiddleware } = require('../src/middleware/cors');
+    app.use(createCorsMiddleware());
+    app.use(express.json());
+    app.use('/api/waitlist', createWaitlistRouter(db));
+
+    const corsServer = http.createServer(app);
+    await new Promise((resolve) => corsServer.listen(0, '127.0.0.1', resolve));
+    const { port } = corsServer.address();
+    try {
+      const email = `cors-utm-${Date.now()}@example.com`;
+      const res = await fetch(`http://127.0.0.1:${port}/api/waitlist`, {
+        method: 'POST',
+        headers: {
+          Origin: 'https://murallery.com',
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({
+          email,
+          utm: { utm_source: 'home', utm_medium: 'web', utm_campaign: 'waitlist' },
+        }),
+      });
+      assert.equal(res.status, 201);
+      assert.equal(res.headers.get('access-control-allow-origin'), 'https://murallery.com');
+    } finally {
+      await new Promise((resolve) => corsServer.close(resolve));
+    }
   });
 });

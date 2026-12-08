@@ -164,6 +164,20 @@
     }
   }
 
+  function waitlistStatusLabel(item) {
+    return item.unsubscribed ? 'Unsubscribed' : 'Subscribed';
+  }
+
+  function syncWaitlistExportHref() {
+    const exportBtn = document.getElementById('export-waitlist-btn');
+    const excludeToggle = document.getElementById('waitlist-exclude-unsubscribed');
+    if (!exportBtn) return;
+    const exclude = !excludeToggle || excludeToggle.checked;
+    exportBtn.href = exclude
+      ? '/api/waitlist/export.csv?exclude_unsubscribed=1'
+      : '/api/waitlist/export.csv';
+  }
+
   async function loadWaitlist() {
     const data = await api('/api/waitlist');
     waitlistBody.innerHTML = '';
@@ -176,11 +190,16 @@
     waitlistEmpty.classList.add('hidden');
     for (const item of data.items) {
       const tr = document.createElement('tr');
-      const searchBits = [item.email, item.source, item.notes].filter(Boolean).join(' ');
+      const status = waitlistStatusLabel(item);
+      const searchBits = [item.email, item.source, status, item.notes, item.utm_source, item.utm_campaign]
+        .filter(Boolean)
+        .join(' ');
       tr.setAttribute('data-search', searchBits);
+      const statusClass = item.unsubscribed ? 'badge badge-muted' : 'badge badge-ok';
       tr.innerHTML = `
         <td>${escapeHtml(item.email)}</td>
         <td><span class="badge">${escapeHtml(item.source)}</span></td>
+        <td><span class="${statusClass}">${escapeHtml(status)}</span></td>
         <td class="muted">${escapeHtml(formatDate(item.created_at))}</td>
         <td class="muted">${escapeHtml(item.notes || '—')}</td>
         <td class="actions"><div class="row-actions">
@@ -465,6 +484,11 @@
 
   if (page === 'waitlist') {
     document.getElementById('add-waitlist-btn').addEventListener('click', () => openWaitlistEditor(null));
+    syncWaitlistExportHref();
+    const excludeToggle = document.getElementById('waitlist-exclude-unsubscribed');
+    if (excludeToggle) {
+      excludeToggle.addEventListener('change', syncWaitlistExportHref);
+    }
     if (waitlistListSearch) {
       waitlistListSearch.addEventListener('input', filterWaitlistList);
       waitlistListSearch.addEventListener('search', filterWaitlistList);
