@@ -15,7 +15,7 @@ const { configurePassport, googleOAuthEnabled } = require('./auth');
 const { requireAdmin } = require('./middleware/requireAuth');
 const { createCorsMiddleware } = require('./middleware/cors');
 const { createAuthRouter } = require('./routes/auth');
-const { createWaitlistRouter } = require('./routes/waitlist');
+const { createWaitlistRouter, createUnsubscribeHandler } = require('./routes/waitlist');
 const { createBlogRouter } = require('./routes/blog');
 const { createArtistsRouter } = require('./routes/artists');
 const { createPublicArtistsRouter } = require('./routes/publicArtists');
@@ -101,6 +101,7 @@ app.get('/health', (req, res) => {
 
 app.use('/auth', createAuthRouter());
 app.use('/api/waitlist', createWaitlistRouter(db));
+app.get('/unsubscribe', createUnsubscribeHandler(db));
 app.use('/api/blog', createBlogRouter(db));
 app.use('/api/artists', createArtistsRouter(db));
 app.use('/artists', createPublicArtistsRouter(db));

@@ -444,10 +444,39 @@ table.data .muted {
   color: var(--pink);
 }
 
+.badge-ok {
+  background: transparent;
+  color: var(--ok);
+  border-color: var(--ok);
+}
+
+.badge-muted {
+  background: transparent;
+  color: var(--stone);
+  border-color: var(--muted-light);
+}
+
 .badge-off {
   background: transparent;
   color: var(--stone);
   border-color: var(--muted-light);
+}
+
+.export-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--stone);
+  cursor: pointer;
+  user-select: none;
+}
+
+.export-option input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--ink);
 }
 
 .row-actions {

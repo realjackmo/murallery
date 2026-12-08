@@ -9,7 +9,7 @@
     "dev": "node --watch src/index.js",
     "db:init": "node src/db.js",
     "import:artists": "node src/scripts/import-artists.js",
-    "test": "node --test test/waitlist-cors.test.js"
+    "test": "node --test test/*.test.js"
   },
   "engines": {
     "node": "22.22.0"

@@ -1,5 +1,6 @@
 'use strict';
 
+const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
@@ -8,6 +9,10 @@ const { seedArtistsFromCsv } = require('./lib/seedArtists');
 const { seedBlogFromStatic } = require('./lib/seedBlog');
 
 const BCRYPT_ROUNDS = 12;
+
+function generateUnsubscribeToken() {
+  return crypto.randomBytes(24).toString('hex');
+}
 
 function tableColumns(db, table) {
   return db.prepare(`PRAGMA table_info(${table})`).all().map((col) => col.name);
@@ -54,6 +59,13 @@ function migrate(db) {
       source TEXT NOT NULL DEFAULT 'manual'
         CHECK (source IN ('manual', 'api', 'formspree', 'import')),
       notes TEXT,
+      utm_source TEXT,
+      utm_medium TEXT,
+      utm_campaign TEXT,
+      referrer TEXT,
+      unsubscribed INTEGER NOT NULL DEFAULT 0 CHECK (unsubscribed IN (0, 1)),
+      unsubscribed_at TEXT,
+      unsubscribe_token TEXT UNIQUE,
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
 
@@ -137,6 +149,37 @@ function migrate(db) {
   ensureColumn(db, 'works', 'note', 'TEXT');
   ensureColumn(db, 'works', 'source_url', 'TEXT');
 
+  // Waitlist UTM + unsubscribe (safe on existing DBs).
+  ensureColumn(db, 'waitlist_emails', 'utm_source', 'TEXT');
+  ensureColumn(db, 'waitlist_emails', 'utm_medium', 'TEXT');
+  ensureColumn(db, 'waitlist_emails', 'utm_campaign', 'TEXT');
+  ensureColumn(db, 'waitlist_emails', 'referrer', 'TEXT');
+  ensureColumn(db, 'waitlist_emails', 'unsubscribed', 'INTEGER NOT NULL DEFAULT 0');
+  ensureColumn(db, 'waitlist_emails', 'unsubscribed_at', 'TEXT');
+  ensureColumn(db, 'waitlist_emails', 'unsubscribe_token', 'TEXT');
+
+  db.exec(
+    'CREATE UNIQUE INDEX IF NOT EXISTS idx_waitlist_unsubscribe_token ON waitlist_emails(unsubscribe_token)'
+  );
+
+  const missingTokens = db
+    .prepare(
+      `SELECT id FROM waitlist_emails
+       WHERE unsubscribe_token IS NULL OR unsubscribe_token = ''`
+    )
+    .all();
+  if (missingTokens.length) {
+    const assignToken = db.prepare(
+      `UPDATE waitlist_emails SET unsubscribe_token = ? WHERE id = ?`
+    );
+    const backfill = db.transaction((rows) => {
+      for (const row of rows) {
+        assignToken.run(generateUnsubscribeToken(), row.id);
+      }
+    });
+    backfill(missingTokens);
+  }
+
   db.exec(
     'CREATE UNIQUE INDEX IF NOT EXISTS idx_artists_external_id ON artists(external_id)'
   );
@@ -198,5 +241,6 @@ module.exports = {
   bootstrapAdmin,
   seedArtistsFromCsv,
   seedBlogFromStatic,
+  generateUnsubscribeToken,
   BCRYPT_ROUNDS,
 };
