@@ -55,13 +55,21 @@ The Express app itself lives under `backend/` (Render), not Pages.
 
 ## Waitlist signup
 
-The homepage form posts JSON to the Render backend (admin Waitlist source of truth):
+The homepage form dual-posts on submit:
+
+1. **Formspree** — same UX as before (`https://formspree.io/f/mjywnowo`, form `action`)
+2. **Backend Email list** — JSON `POST` to `https://murallery-j0sv.onrender.com/api/waitlist` (`source=api` in admin)
+
+Both fire together. If either succeeds, the visitor still sees the success message; only a total failure shows the error. Duplicate clicks are ignored while a submit is in flight.
 
 ```html
-<form id="waitlist" action="https://murallery-j0sv.onrender.com/api/waitlist" method="POST">
+<form id="waitlist" action="https://formspree.io/f/mjywnowo" method="POST">
 ```
 
-Override at runtime with `window.MURALLERY_WAITLIST_URL` if needed (local backend testing).
+Overrides for local testing:
+
+- `window.MURALLERY_FORMSPREE_URL`
+- `window.MURALLERY_WAITLIST_URL` (e.g. `http://localhost:3000/api/waitlist`)
 
 ## Brand assets
 
