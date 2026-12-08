@@ -170,6 +170,15 @@
       line-height:1.55;
       color:var(--muted-light);
     }
+    .posts-status{
+      margin:0;
+      max-width:760px;
+      font-size:17px;
+      line-height:1.55;
+      color:var(--ink);
+    }
+    .posts-status[hidden]{display:none !important}
+    .posts-list:empty{display:none}
     .site-footer{
       background:var(--ink);
       border-top:1px solid #2A2A30;
@@ -229,13 +238,10 @@
 
       <section class="posts" aria-labelledby="latest-heading">
         <h2 id="latest-heading">Latest</h2>
-        <!-- POSTS:START -->
-        <a class="post-card" href="/blog/eduardo-kobra/">
-          <p class="meta">Dec 1, 2026</p>
-          <h3>Eduardo Kobra: the man who paints history in technicolor</h3>
-          <p>Eduardo Kobra takes black-and-white history and repaints it in prisms of colour, at the scale of whole buildings — with walls in New York and around the world.</p>
-        </a>
-        <!-- POSTS:END -->
+        <p id="posts-loading" class="posts-status" role="status">Loading posts…</p>
+        <p id="posts-error" class="posts-status" role="alert" hidden></p>
+        <p id="posts-empty" class="posts-status" hidden>No published posts yet. Check back soon.</p>
+        <div id="posts-list" class="posts-list" aria-live="polite"></div>
       </section>
     </div>
   </main>
@@ -251,5 +257,7 @@
     </div>
   </footer>
   <script src="/js/site.js" defer></script>
+  <script src="/js/blog-api.js" defer></script>
+  <script src="/js/blog-index.js" defer></script>
 </body>
 </html>

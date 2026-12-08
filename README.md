@@ -21,29 +21,40 @@ Landing page copy, layout, and styles live in `index.html` (inline `<style>` + `
 
 ## Blog
 
-Blog landing page at `blog/index.html` → https://murallery.com/blog/: intro + preview cards that link into each post (no searchable table).
+Public Blog on GitHub Pages is **API-driven** from the Render backend (no redeploy needed when you publish, unpublish, or delete in admin):
 
-Posts:
+| Surface | URL | Source |
+| --- | --- | --- |
+| Index | https://murallery.com/blog/ | `GET /api/blog/public` → cards (same design/intro; date on the card) |
+| Post | https://murallery.com/blog/post/?slug=… | `GET /api/blog/public/:slug` (404 JSON → friendly not-found + `noindex`) |
+| Legacy Kobra path | `/blog/eduardo-kobra/` | thin redirect to `/blog/post/?slug=eduardo-kobra` |
+| Images | `/blog/eduardo-kobra/images/` | still on Pages (seeded HTML rewrites assets to these URLs) |
 
-- `blog/eduardo-kobra/` → https://murallery.com/blog/eduardo-kobra/
-- `blog/_welcome/` — draft (underscore prefix); not on the public index, post URL, or sitemap
-- Wikimedia Commons photos for the Kobra piece live under `blog/eduardo-kobra/images/` with on-page credits.
+Client helpers: `js/blog-api.js` (fetch + one cold-start retry), `js/blog-index.js`, `js/blog-post.js`, `js/blog-render.js` (markdown + HTML sanitize). Override the API origin locally with `window.MURALLERY_API_BASE = "http://localhost:3000"`.
 
-The public Blog on GitHub Pages is **static HTML** (not the Render admin API). Unpublishing in admin only changes SQLite on Render; to hide a post from murallery.com you must draft or remove the static folder and rebuild the index/sitemap.
+### Publishing workflow (admin)
 
-### Adding a new post
+1. Open https://murallery.com/admin/ → Blog on Render.
+2. Create/edit the post (markdown or HTML body). Check **Published** to go live.
+3. Within about a minute (short `Cache-Control` on the public API), the index card and `/blog/post/?slug=…` update — no Pages rebuild.
 
-1. Copy `blog/eduardo-kobra/` (or another published post) to `blog/<new-slug>/` and write the article.
-2. In its `<head>`, set: `<title>`, `og:title`, `og:url`, `description`, `author`, `article:published_time`, and optional `article:tag` lines.
-3. Set the visible byline, e.g. `Dec 8, 2026 · @Jack Molchanov`, and the breadcrumb's last item.
-4. Rebuild the index cards + sitemap and commit both:
+Unpublish or delete in admin and the index drops the card; the post URL shows not-found.
+
+### SEO / sitemap
+
+- Static `sitemap.xml` lists home, `/blog/`, and privacy only.
+- Published post URLs come from Render: `https://murallery-j0sv.onrender.com/sitemap-blog.xml` (also `/api/blog/sitemap.xml`). `robots.txt` references both sitemaps so Search Console sees only published posts without committing HTML.
+- Post titles / description / OG / JSON-LD are set client-side after a successful fetch.
+
+### Seed HTML (optional)
+
+Boot-time seed reads `backend/seed/blog/<slug>/index.html` (not Pages). Underscore folders (e.g. `_welcome`) are skipped; `noindex` posts seed as **unpublished**. Wikimedia photos for Kobra stay under `blog/eduardo-kobra/images/`.
 
 ```bash
-node scripts/build-blog-index.mjs          # rewrites post cards + sitemap blog URLs
-node scripts/build-blog-index.mjs --check  # exits 1 if either is out of date (CI)
+node scripts/build-blog-index.mjs --check  # verifies dynamic blog markers (no static card rebuild)
 ```
 
-Drafts: name the folder `_…` (excluded from Pages URL, index, sitemap, and blog seed) or add `<meta name="robots" content="noindex">` (left out of the public index/sitemap; seeded into admin as **unpublished** so a Render `/tmp` SQLite reset cannot re-publish it). Public headers show Blog only (brand/logo links home; no Home, Artists, or Login); Artists stay reachable via admin / direct URL.
+Public headers show Blog only (brand/logo links home; no Home, Artists, or Login); Artists stay reachable via admin / direct URL.
 
 ## Admin (static Pages placeholder)
 
@@ -83,8 +94,8 @@ Public Pages assets (not the Render admin/API):
 | `js/gtm-boot.js` | Consent Mode v2 defaults + standard GTM head loader (`gtm.js`) |
 | `js/site.js` | Cookie banner, consent updates, dataLayer events, UTM, footer social |
 | `privacy.html` | Plain-language privacy & cookie policy |
-| `sitemap.xml` | Public URLs only (home, blog, posts, privacy) |
-| `robots.txt` | Points at the sitemap; disallows `/admin` |
+| `sitemap.xml` | Static URLs (home, blog index, privacy); posts come from Render |
+| `robots.txt` | Points at static sitemap + `sitemap-blog.xml` on Render; disallows `/admin` |
 | `og.png` | Default 1200×630 share image |
 
 **Google Tag Manager** container `GTM-M6NQDDNB` loads on every public page (head script + `<noscript>` iframe). Before the loader, Consent Mode v2 defaults `analytics_storage`, `ad_storage`, `ad_user_data`, and `ad_personalization` to **denied**. Accept (or a remembered Accept) calls `consent update` → **granted**. Decline keeps storage denied.

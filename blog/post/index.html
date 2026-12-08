@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Blog · Murallery</title>
+  <meta name="description" content="Stories behind the pins — artists, walls and scenes from the Murallery map.">
+  <meta id="meta-robots" name="robots" content="noindex">
+  <meta name="theme-color" content="#FF8EC2">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link id="canonical" rel="canonical" href="https://murallery.com/blog/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Murallery">
+  <meta id="og-title" property="og:title" content="Blog · Murallery">
+  <meta id="og-description" property="og:description" content="Stories behind the pins — artists, walls and scenes from the Murallery map.">
+  <meta property="og:image" content="https://murallery.com/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta id="og-url" property="og:url" content="https://murallery.com/blog/">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta id="twitter-title" name="twitter:title" content="Blog · Murallery">
+  <meta id="twitter-description" name="twitter:description" content="Stories behind the pins — artists, walls and scenes from the Murallery map.">
+  <meta name="twitter:image" content="https://murallery.com/og.png">
+  <script id="json-ld" type="application/ld+json">{}</script>
+  <script src="/js/site-config.js"></script>
+  <script src="/js/gtm-boot.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Unbounded:wght@600;800&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --pink:#FF8EC2;
+      --ink:#16161A;
+      --concrete:#F5F2EC;
+      --paper:#FFFFFF;
+      --stone:#5A5650;
+      --muted-light:#CFCAC1;
+    }
+    *,*::before,*::after{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:Inter,system-ui,sans-serif;
+      color:var(--ink);
+      background:var(--paper);
+      -webkit-font-smoothing:antialiased;
+      text-rendering:optimizeLegibility;
+    }
+    img,svg{display:block;max-width:100%;height:auto}
+    a{color:inherit}
+    .wrap{
+      width:min(1200px,100%);
+      margin-inline:auto;
+      padding-inline:clamp(20px,5vw,56px);
+    }
+    .site-header{
+      padding-block:20px;
+      border-bottom:1px solid rgba(22,22,26,.08);
+    }
+    .site-header .wrap{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:16px;
+      flex-wrap:wrap;
+    }
+    .brand{
+      display:inline-flex;
+      align-items:center;
+      gap:10px;
+      text-decoration:none;
+      color:var(--ink);
+    }
+    .brand svg{width:26px;height:auto;flex-shrink:0}
+    .brand span{
+      font-family:Unbounded,sans-serif;
+      font-weight:800;
+      font-size:20px;
+      letter-spacing:-0.03em;
+      line-height:1;
+    }
+    .header-nav{
+      display:flex;
+      align-items:center;
+      gap:clamp(12px,2.5vw,22px);
+      flex-wrap:wrap;
+    }
+    .header-nav a{
+      font-size:13px;
+      font-weight:600;
+      letter-spacing:.12em;
+      text-transform:uppercase;
+      color:var(--ink);
+      text-decoration:none;
+      white-space:nowrap;
+      border-bottom:2px solid transparent;
+      padding-bottom:2px;
+    }
+    .header-nav a[aria-current="page"],
+    .header-nav a:hover{border-bottom-color:var(--ink)}
+    .article a:hover,
+    .site-footer a:hover{text-decoration:underline}
+    .brand:focus-visible,
+    .header-nav a:focus-visible,
+    .article a:focus-visible,
+    .site-footer a:focus-visible{
+      outline:3px solid var(--ink);
+      outline-offset:3px;
+    }
+    .article{
+      padding-block:clamp(28px,5vw,56px) clamp(64px,9vw,120px);
+    }
+    .article-inner{max-width:760px}
+    .article h1{
+      margin:0 0 18px;
+      font-family:Unbounded,sans-serif;
+      font-weight:800;
+      font-size:clamp(32px,5.2vw,56px);
+      line-height:1.08;
+      letter-spacing:-0.03em;
+    }
+    .byline{
+      margin:0 0 clamp(28px,4vw,40px);
+      font-size:15px;
+      font-weight:500;
+      color:var(--stone);
+    }
+    .lede{
+      margin:0 0 clamp(28px,4vw,40px);
+      font-size:clamp(18px,1.5vw,22px);
+      line-height:1.5;
+    }
+    .article h2{
+      margin:clamp(40px,6vw,64px) 0 18px;
+      font-family:Unbounded,sans-serif;
+      font-weight:800;
+      font-size:clamp(24px,3.4vw,36px);
+      line-height:1.15;
+      letter-spacing:-0.03em;
+    }
+    .article h3{
+      margin:clamp(28px,4vw,40px) 0 14px;
+      font-family:Unbounded,sans-serif;
+      font-weight:600;
+      font-size:clamp(18px,2.2vw,24px);
+      line-height:1.25;
+      letter-spacing:-0.02em;
+    }
+    .article p{
+      margin:0 0 16px;
+      font-size:clamp(17px,1.25vw,19px);
+      line-height:1.6;
+    }
+    .article p:last-child{margin-bottom:0}
+    .article ul,.article ol{margin:0 0 16px;padding-left:1.25em;font-size:clamp(17px,1.25vw,19px);line-height:1.6}
+    .article li{margin:0 0 8px}
+    .article blockquote{
+      margin:0 0 16px;
+      padding:12px 18px;
+      border-left:3px solid var(--ink);
+      color:var(--stone);
+    }
+    .figure{margin:20px 0 28px}
+    .figure img{
+      width:100%;
+      border-radius:18px;
+      background:var(--ink);
+    }
+    .figure figcaption{
+      margin-top:10px;
+      font-size:14px;
+      line-height:1.45;
+      color:var(--stone);
+    }
+    .figure figcaption a{text-decoration:underline}
+    .status{
+      margin:0 0 16px;
+      padding:14px 18px;
+      border-left:3px solid var(--ink);
+      background:rgba(22,22,26,.06);
+      font-size:16px;
+      line-height:1.5;
+    }
+    .next{
+      margin-top:clamp(40px,6vw,64px);
+      padding:24px 0 0;
+      border-top:1px solid rgba(22,22,26,.18);
+      font-size:clamp(17px,1.25vw,19px);
+      line-height:1.55;
+    }
+    .credits{
+      margin-top:clamp(48px,7vw,80px);
+      padding:clamp(28px,4vw,40px);
+      border-radius:24px;
+      background:var(--ink);
+      color:var(--concrete);
+    }
+    .credits h2{
+      margin:0 0 16px;
+      color:var(--pink);
+      font-size:clamp(22px,3vw,28px);
+    }
+    .credits p,
+    .credits li{
+      color:var(--muted-light);
+      font-size:15px;
+      line-height:1.55;
+    }
+    .credits a{color:var(--pink)}
+    .credits ul{
+      margin:0 0 18px;
+      padding-left:1.2em;
+    }
+    .credits table{
+      width:100%;
+      border-collapse:collapse;
+      margin:18px 0;
+      font-size:14px;
+    }
+    .credits th,
+    .credits td{
+      text-align:left;
+      padding:10px 8px;
+      border-bottom:1px solid #2A2A30;
+      vertical-align:top;
+    }
+    .credits th{color:var(--pink);font-weight:600}
+    .post-status{
+      margin:0 0 24px;
+      font-size:17px;
+      line-height:1.55;
+      color:var(--stone);
+    }
+    .post-status[hidden]{display:none !important}
+    .post-not-found h1{font-size:clamp(28px,4vw,44px)}
+    .site-footer{
+      background:var(--ink);
+      border-top:1px solid #2A2A30;
+      padding-block:28px;
+      font-size:14px;
+      color:var(--muted-light);
+    }
+    .site-footer .wrap{
+      display:flex;
+      flex-wrap:wrap;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px 24px;
+    }
+    .site-footer a{
+      color:var(--muted-light);
+      text-decoration:none;
+    }
+    .site-footer__links{
+      display:flex;
+      flex-wrap:wrap;
+      align-items:center;
+      gap:8px 16px;
+    }
+    .breadcrumb{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:0 0 20px;padding:0;list-style:none;font:600 14px/1.4 Inter,system-ui,sans-serif;letter-spacing:0;text-transform:none}
+    .breadcrumb li{display:inline-flex;align-items:center;gap:10px;min-width:0}
+    .breadcrumb li+li::before{content:"\203A";font-size:18px;line-height:1;opacity:.6}
+    .breadcrumb a{text-decoration:none;border-bottom:2px solid var(--ink)}
+    .breadcrumb [aria-current="page"]{color:var(--stone);max-width:32ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    @media (max-width:480px){.header-nav{gap:14px}.header-nav a{font-size:12px;letter-spacing:.08em}}
+  </style>
+</head>
+<body>
+  <!-- Google Tag Manager (noscript) -->
+  <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-M6NQDDNB" height="0" width="0" style="display:none;visibility:hidden" title="Google Tag Manager"></iframe></noscript>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="/">
+        <svg viewBox="0 0 100 114" aria-hidden="true">
+          <path d="M50 6C29 6 14 21 14 41c0 24 36 55 36 55s36-31 36-55C86 21 71 6 50 6Z" fill="#16161A"/>
+          <path d="M34 54V30l16 15 16-15v24" fill="none" stroke="#FF8EC2" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>murallery</span>
+      </a>
+      <nav class="header-nav" aria-label="Main">
+        <a href="/blog/" aria-current="page">Blog</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="article">
+    <div class="wrap article-inner">
+      <p id="post-loading" class="post-status" role="status">Loading post…</p>
+      <p id="post-error" class="post-status" role="alert" hidden></p>
+
+      <article id="post-article" hidden>
+        <nav aria-label="Breadcrumb">
+          <ol class="breadcrumb">
+            <li><a href="/">Home</a></li>
+            <li><a href="/blog/">Blog</a></li>
+            <li><span id="crumb-current" aria-current="page">Post</span></li>
+          </ol>
+        </nav>
+        <h1 id="post-title"></h1>
+        <p id="post-byline" class="byline"></p>
+        <div id="post-body"></div>
+      </article>
+
+      <div id="post-not-found" class="post-not-found" hidden>
+        <nav aria-label="Breadcrumb">
+          <ol class="breadcrumb">
+            <li><a href="/">Home</a></li>
+            <li><a href="/blog/">Blog</a></li>
+            <li><span aria-current="page">Not found</span></li>
+          </ol>
+        </nav>
+        <h1>Post not found</h1>
+        <p class="byline">This article is unpublished, deleted, or the link is wrong.</p>
+        <p><a href="/blog/">Back to the Blog</a></p>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div>© 2026 Murallery</div>
+      <div class="site-footer__links">
+        <a href="/privacy.html">Privacy</a>
+        <a href="mailto:psss@murellary.com">psss@murellary.com</a>
+        <span data-footer-social></span>
+      </div>
+    </div>
+  </footer>
+  <script src="/js/site.js" defer></script>
+  <script src="/js/blog-api.js" defer></script>
+  <script src="/js/blog-render.js" defer></script>
+  <script src="/js/blog-post.js" defer></script>
+</body>
+</html>

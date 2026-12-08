@@ -12,7 +12,8 @@ Node/Express API and admin UI for Murallery. The marketing site stays static on 
   - `/admin/artists` — artists/works CRUD, CSV import/export
 - **Public waitlist signup** — `POST /api/waitlist` with `{ "email": "..." }` and optional `{ "utm": { "utm_source", "utm_medium", "utm_campaign", "referrer" } }`
 - **Public unsubscribe** — `GET /unsubscribe?token=...` marks the row unsubscribed and shows a confirmation page (no outbound email yet; tokens appear in CSV export)
-- **Public blog JSON** — `GET /api/blog/public` and `GET /api/blog/public/:slug` (for eventual static export)
+- **Public blog JSON** — `GET /api/blog/public` (list + excerpts) and `GET /api/blog/public/:slug` (full published post; 404 if draft/missing). Short cache headers. CORS + CORP already allow `https://murallery.com`.
+- **Blog sitemap** — `GET /sitemap-blog.xml` (and `/api/blog/sitemap.xml`) lists only published post URLs for the Pages post viewer (`/blog/post/?slug=…`)
 - **Artists JSON** — `/api/artists/public` and `/api/artists/public/:slug` (HTML artist pages require admin login; not linked from public Home/Blog chrome)
 
 ## Stack
@@ -79,7 +80,7 @@ This is intentional for Render free tier: ephemeral SQLite resets still recreate
 
 ### Blog seed (static Blog → admin)
 
-On boot, any `blog/<slug>/index.html` post that is **missing** from `blog_posts` is inserted from the static tree. Folders starting with `_` are skipped. Posts with `<meta name="robots" content="noindex">` seed as **unpublished** (`published=0`) so a free-tier `/tmp` SQLite wipe cannot re-publish drafts. Other posts seed as published. Existing slugs are never overwritten (admin edits win until the DB is wiped). Disable with `SEED_BLOG=0`. Optional `BLOG_SEED_DIR` / `SITE_URL` for path and asset rewriting.
+On boot, any `backend/seed/blog/<slug>/index.html` post that is **missing** from `blog_posts` is inserted. Folders starting with `_` are skipped. Posts with `<meta name="robots" content="noindex">` seed as **unpublished** (`published=0`) so a free-tier `/tmp` SQLite wipe cannot re-publish drafts. Other posts seed as published. Existing slugs are never overwritten (admin edits win until the DB is wiped). Disable with `SEED_BLOG=0`. Optional `BLOG_SEED_DIR` / `SITE_URL` for path and asset rewriting (relative `src`/`href` become `{SITE_URL}/blog/<slug>/…`, so keep public images under Pages `blog/<slug>/images/`).
 
 The public murallery.com Blog is still GitHub Pages static HTML — admin unpublish alone does not remove a Pages post; draft or delete the static folder and rebuild `blog/index.html` + `sitemap.xml`.
 
@@ -134,8 +135,8 @@ See [`.env.example`](./.env.example). Required for a useful local run:
 | `FORMSPREE_FORM_ID` | Live Formspree form ID (`mjywnowo`) — homepage also POSTs here |
 | `SITE_URL` | Public site origin for brand/home links, unsubscribe page link, and blog asset URLs (default `https://murallery.com`) |
 | `SEED_ARTISTS` | Set `0` to skip artist CSV seed on boot |
-| `SEED_BLOG` | Set `0` to skip inserting missing Blog posts from `blog/` |
-| `BLOG_SEED_DIR` | Optional override path to static blog folder |
+| `SEED_BLOG` | Set `0` to skip inserting missing Blog posts from `backend/seed/blog/` |
+| `BLOG_SEED_DIR` | Optional override path to the seed HTML tree |
 | `SEED_WORKS` | Set `0` to seed artists only (skip works + photos) |
 | `DATABASE_URL` | Placeholder for a future Postgres move — unused while on SQLite |
 
@@ -190,7 +191,7 @@ Formspree ID `mjywnowo` remains the live Formspree endpoint (also in `FORMSPREE_
 
 ## Blog → static site
 
-Posts live in SQLite. Published posts are available at `/api/blog/public`. A future step can export them into `blog/<slug>/index.html` for GitHub Pages; that export is not in this PR.
+Posts live in SQLite. Published posts power the GitHub Pages blog via `/api/blog/public` and `/api/blog/public/:slug` (and `/sitemap-blog.xml`). No static HTML export step — publish/unpublish in admin is enough after this backend is deployed.
 
 ## Security notes
 

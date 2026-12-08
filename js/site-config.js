@@ -29,6 +29,12 @@
     bluesky: ""
   };
 
+  /**
+   * Render backend origin for public blog + waitlist APIs.
+   * Override locally with window.MURALLERY_API_BASE = "http://localhost:3000".
+   */
+  var API_BASE = "https://murallery-j0sv.onrender.com";
+
   global.MuralleryConfig = {
     GTM_CONTAINER_ID: GTM_CONTAINER_ID,
     GA4_PLACEHOLDER: GA4_PLACEHOLDER,
@@ -36,6 +42,8 @@
     SOCIAL_LINKS: SOCIAL_LINKS,
     CONTACT_EMAIL: "psss@murellary.com",
     SITE_ORIGIN: "https://murallery.com",
+    API_BASE: API_BASE,
+    DEFAULT_BLOG_AUTHOR: "Jack Molchanov",
     CONSENT_KEY: "murallery_cookie_consent",
     UTM_KEY: "murallery_utm"
   };

@@ -2,6 +2,12 @@
 
 const express = require('express');
 const { requireAdmin } = require('../middleware/requireAuth');
+const {
+  formatPublicListItem,
+  formatPublicItem,
+  setPublicCache,
+  buildBlogSitemapXml,
+} = require('../lib/blogPublic');
 
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
@@ -14,20 +20,32 @@ function slugify(value) {
     .slice(0, 120);
 }
 
+function listPublishedRows(db) {
+  return db
+    .prepare(
+      `SELECT id, slug, title, body, body_format, published_at, created_at, updated_at
+       FROM blog_posts
+       WHERE published = 1
+       ORDER BY datetime(COALESCE(published_at, created_at)) DESC, id DESC`
+    )
+    .all();
+}
+
+function createBlogSitemapHandler(db) {
+  return function blogSitemapHandler(req, res) {
+    const rows = listPublishedRows(db);
+    setPublicCache(res);
+    res.type('application/xml').send(buildBlogSitemapXml(rows));
+  };
+}
+
 function createBlogRouter(db) {
   const router = express.Router();
 
-  // Public: published posts (for future static export / API consumers)
+  // Public: published posts for the GitHub Pages blog UI
   router.get('/public', (req, res) => {
-    const rows = db
-      .prepare(
-        `SELECT id, slug, title, body, body_format, published_at, created_at, updated_at
-         FROM blog_posts
-         WHERE published = 1
-         ORDER BY datetime(COALESCE(published_at, created_at)) DESC, id DESC`
-      )
-      .all();
-    res.json({ items: rows });
+    setPublicCache(res);
+    res.json({ items: listPublishedRows(db).map(formatPublicListItem) });
   });
 
   router.get('/public/:slug', (req, res) => {
@@ -39,8 +57,12 @@ function createBlogRouter(db) {
       )
       .get(req.params.slug);
     if (!row) return res.status(404).json({ error: 'Not found.' });
-    res.json({ item: row });
+    setPublicCache(res);
+    res.json({ item: formatPublicItem(row) });
   });
+
+  // Published-only blog URLs for search engines (also mounted at /sitemap-blog.xml)
+  router.get('/sitemap.xml', createBlogSitemapHandler(db));
 
   router.get('/', requireAdmin, (req, res) => {
     const rows = db
@@ -181,4 +203,4 @@ function createBlogRouter(db) {
   return router;
 }
 
-module.exports = { createBlogRouter, slugify };
+module.exports = { createBlogRouter, createBlogSitemapHandler, slugify };
