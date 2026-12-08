@@ -1,10 +1,10 @@
 name: Blog index is up to date
 on:
   pull_request:
-    paths: ["blog/**", "scripts/build-blog-index.mjs"]
+    paths: ["blog/**", "scripts/build-blog-index.mjs", "sitemap.xml"]
   push:
     branches: [main]
-    paths: ["blog/**", "scripts/build-blog-index.mjs"]
+    paths: ["blog/**", "scripts/build-blog-index.mjs", "sitemap.xml"]
 jobs:
   check:
     runs-on: ubuntu-latest

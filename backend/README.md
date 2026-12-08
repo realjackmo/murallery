@@ -79,7 +79,9 @@ This is intentional for Render free tier: ephemeral SQLite resets still recreate
 
 ### Blog seed (static Blog → admin)
 
-On boot, any `blog/<slug>/index.html` post that is **missing** from `blog_posts` is inserted as a published HTML post (Welcome, Eduardo Kobra, …). Existing slugs are never overwritten. Disable with `SEED_BLOG=0`. Optional `BLOG_SEED_DIR` / `SITE_URL` for path and asset rewriting.
+On boot, any `blog/<slug>/index.html` post that is **missing** from `blog_posts` is inserted from the static tree. Folders starting with `_` are skipped. Posts with `<meta name="robots" content="noindex">` seed as **unpublished** (`published=0`) so a free-tier `/tmp` SQLite wipe cannot re-publish drafts. Other posts seed as published. Existing slugs are never overwritten (admin edits win until the DB is wiped). Disable with `SEED_BLOG=0`. Optional `BLOG_SEED_DIR` / `SITE_URL` for path and asset rewriting.
+
+The public murallery.com Blog is still GitHub Pages static HTML — admin unpublish alone does not remove a Pages post; draft or delete the static folder and rebuild `blog/index.html` + `sitemap.xml`.
 
 Disable artist seed with `SEED_ARTISTS=0`. Manual CLI:
 

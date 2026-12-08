@@ -26,22 +26,24 @@ Blog landing page at `blog/index.html` → https://murallery.com/blog/: intro + 
 Posts:
 
 - `blog/eduardo-kobra/` → https://murallery.com/blog/eduardo-kobra/
-- `blog/welcome/` → https://murallery.com/blog/welcome/
+- `blog/_welcome/` — draft (underscore prefix); not on the public index, post URL, or sitemap
 - Wikimedia Commons photos for the Kobra piece live under `blog/eduardo-kobra/images/` with on-page credits.
+
+The public Blog on GitHub Pages is **static HTML** (not the Render admin API). Unpublishing in admin only changes SQLite on Render; to hide a post from murallery.com you must draft or remove the static folder and rebuild the index/sitemap.
 
 ### Adding a new post
 
-1. Copy `blog/welcome/` to `blog/<new-slug>/` and write the article.
+1. Copy `blog/eduardo-kobra/` (or another published post) to `blog/<new-slug>/` and write the article.
 2. In its `<head>`, set: `<title>`, `og:title`, `og:url`, `description`, `author`, `article:published_time`, and optional `article:tag` lines.
 3. Set the visible byline, e.g. `Dec 8, 2026 · @Jack Molchanov`, and the breadcrumb's last item.
-4. Rebuild the index cards and commit `blog/index.html` with the post:
+4. Rebuild the index cards + sitemap and commit both:
 
 ```bash
-node scripts/build-blog-index.mjs          # rewrites post cards in blog/index.html
-node scripts/build-blog-index.mjs --check  # exits 1 if the cards are out of date (CI)
+node scripts/build-blog-index.mjs          # rewrites post cards + sitemap blog URLs
+node scripts/build-blog-index.mjs --check  # exits 1 if either is out of date (CI)
 ```
 
-Drafts: add `<meta name="robots" content="noindex">` (or name the folder `_…`) to leave a post out of the list. Public headers show Blog only (brand/logo links home; no Home, Artists, or Login); Artists stay reachable via admin / direct URL.
+Drafts: name the folder `_…` (excluded from Pages URL, index, sitemap, and blog seed) or add `<meta name="robots" content="noindex">` (left out of the public index/sitemap; seeded into admin as **unpublished** so a Render `/tmp` SQLite reset cannot re-publish it). Public headers show Blog only (brand/logo links home; no Home, Artists, or Login); Artists stay reachable via admin / direct URL.
 
 ## Admin (static Pages placeholder)
 
