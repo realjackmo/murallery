@@ -19,6 +19,8 @@
   <meta name="twitter:title" content="Privacy &amp; cookies · Murallery">
   <meta name="twitter:description" content="How Murallery handles analytics cookies, the email waitlist, Formspree, and how to unsubscribe.">
   <meta name="twitter:image" content="https://murallery.com/og.png">
+  <script src="/js/site-config.js"></script>
+  <script src="/js/gtm-boot.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Unbounded:wght@600;800&display=swap" rel="stylesheet">
@@ -159,6 +161,8 @@
   </style>
 </head>
 <body>
+  <!-- Google Tag Manager (noscript) -->
+  <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-M6NQDDNB" height="0" width="0" style="display:none;visibility:hidden" title="Google Tag Manager"></iframe></noscript>
   <header class="site-header">
     <div class="wrap">
       <a class="brand" href="/">
@@ -183,11 +187,12 @@
       <p>Murallery is a map of murals and graffiti, currently a waitlist and blog at <a href="https://murallery.com">murallery.com</a>. Questions about this policy: <a href="mailto:psss@murellary.com">psss@murellary.com</a>.</p>
 
       <h2>Analytics cookies</h2>
-      <p>If you accept cookies, we may load Google Analytics 4 (GA4) to understand aggregate traffic — which pages are read, roughly where visitors arrive from, and whether the waitlist form works. We do not use analytics to sell ads.</p>
+      <p>We load <strong>Google Tag Manager (GTM)</strong> on public pages so we can run analytics tags (including Google Analytics 4 when configured in GTM). Storage for analytics and ads stays <strong>denied</strong> by default via Google Consent Mode v2 until you accept.</p>
       <ul>
-        <li>Analytics loads <strong>only after you accept</strong> the cookie banner.</li>
+        <li>GTM may load on the page, but analytics/ad storage is denied until you <strong>Accept</strong>.</li>
+        <li>Accepting updates Consent Mode to granted; declining keeps storage denied.</li>
         <li>Your choice is stored in <code>localStorage</code> on your device so we do not ask again every visit.</li>
-        <li>If you decline, or leave the Measurement ID unset, no GA4 script is loaded.</li>
+        <li>We do not use these tags to sell ads on Murallery.</li>
       </ul>
 
       <h2>Email waitlist</h2>
