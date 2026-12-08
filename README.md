@@ -71,6 +71,28 @@ Overrides for local testing:
 - `window.MURALLERY_FORMSPREE_URL`
 - `window.MURALLERY_WAITLIST_URL` (e.g. `http://localhost:3000/api/waitlist`)
 
+## SEO, analytics & privacy (public site)
+
+Public Pages assets (not the Render admin/API):
+
+| File | Role |
+| --- | --- |
+| `js/site.js` | Cookie consent, GA4 loader (placeholder-safe), UTM capture, footer social links |
+| `privacy.html` | Plain-language privacy & cookie policy |
+| `sitemap.xml` | Public URLs only (home, blog, posts, privacy) |
+| `robots.txt` | Points at the sitemap; disallows `/admin` |
+| `og.png` | Default 1200×630 share image |
+
+Cookie consent is remembered in `localStorage`. GA4 loads **only** after Accept, and **only** when `GA4_MEASUREMENT_ID` in `js/site.js` is no longer the `G-XXXXXXXXXX` placeholder. Waitlist submits fire `waitlist_submit` / `waitlist_success` / `waitlist_error` via `gtag` when consented. Landing `utm_*` + referrer are stored in `sessionStorage` and sent as an optional `utm` object on the waitlist API JSON body (Formspree body unchanged).
+
+Footer social links render only from non-empty entries in `SOCIAL_LINKS` inside `js/site.js` (empty by default — no placeholder URLs).
+
+### What Jack must supply
+
+1. **GA4 Measurement ID** — replace `G-XXXXXXXXXX` in `js/site.js`.
+2. **Google Search Console** DNS (or HTML) verification for `murallery.com`.
+3. **Social profile URLs** — fill `SOCIAL_LINKS` in `js/site.js` when ready (Instagram, X, etc.).
+
 ## Brand assets
 
 | File | Role |
@@ -118,3 +140,11 @@ python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
 Then visit `http://127.0.0.1:8000`.
+
+Quick checks:
+
+```bash
+node scripts/test-waitlist-form.mjs
+node scripts/validate-seo.mjs
+node scripts/build-blog-index.mjs --check
+```

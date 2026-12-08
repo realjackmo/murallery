@@ -1,0 +1,115 @@
+#!/usr/bin/env node
+/**
+ * Lightweight SEO checks for the public Pages site.
+ * Run: node scripts/validate-seo.mjs
+ */
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+function read(rel) {
+  return fs.readFileSync(path.join(root, rel), 'utf8');
+}
+
+function extractJsonLd(html) {
+  const blocks = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/gi)];
+  return blocks.map((m) => JSON.parse(m[1]));
+}
+
+function assertMeta(html, file, checks) {
+  for (const [label, re] of checks) {
+    assert.match(html, re, `${file}: missing ${label}`);
+  }
+}
+
+const pages = [
+  {
+    file: 'index.html',
+    title: /<title>Murallery · The city is the gallery<\/title>/,
+    canonical: /rel="canonical" href="https:\/\/murallery\.com\/"/,
+    jsonLdType: 'Organization'
+  },
+  {
+    file: 'blog/index.html',
+    title: /<title>Blog · Murallery<\/title>/,
+    canonical: /rel="canonical" href="https:\/\/murallery\.com\/blog\/"/,
+    jsonLdType: null
+  },
+  {
+    file: 'blog/welcome/index.html',
+    title: /<title>Welcome to the Murallery Blog · Murallery<\/title>/,
+    canonical: /rel="canonical" href="https:\/\/murallery\.com\/blog\/welcome\/"/,
+    jsonLdType: 'Article'
+  },
+  {
+    file: 'blog/eduardo-kobra/index.html',
+    title: /<title>Eduardo Kobra: the man who paints history in technicolor · Murallery<\/title>/,
+    canonical: /rel="canonical" href="https:\/\/murallery\.com\/blog\/eduardo-kobra\/"/,
+    jsonLdType: 'Article'
+  },
+  {
+    file: 'privacy.html',
+    title: /<title>Privacy &amp; cookies · Murallery<\/title>/,
+    canonical: /rel="canonical" href="https:\/\/murallery\.com\/privacy\.html"/,
+    jsonLdType: null
+  }
+];
+
+for (const page of pages) {
+  const html = read(page.file);
+  assert.match(html, page.title, `${page.file}: title`);
+  assert.match(html, page.canonical, `${page.file}: canonical`);
+  assertMeta(html, page.file, [
+    ['description', /<meta name="description" content="/],
+    ['og:title', /property="og:title"/],
+    ['og:description', /property="og:description"/],
+    ['og:image', /property="og:image" content="https:\/\/murallery\.com\/og\.png"/],
+    ['og:url', /property="og:url"/],
+    ['twitter:card', /name="twitter:card" content="summary_large_image"/],
+    ['twitter:title', /name="twitter:title"/],
+    ['twitter:description', /name="twitter:description"/],
+    ['twitter:image', /name="twitter:image" content="https:\/\/murallery\.com\/og\.png"/],
+    ['favicon', /rel="icon" href="\/favicon\.svg"/],
+    ['site.js', /src="\/js\/site\.js"/],
+    ['privacy footer', /href="\/privacy\.html"/],
+    ['footer social host', /data-footer-social/]
+  ]);
+
+  if (page.jsonLdType) {
+    const ld = extractJsonLd(html);
+    assert.ok(ld.length, `${page.file}: expected JSON-LD`);
+    assert.equal(ld[0]['@type'], page.jsonLdType, `${page.file}: JSON-LD @type`);
+  }
+}
+
+const sitemap = read('sitemap.xml');
+assert.match(sitemap, /xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9"/);
+for (const loc of [
+  'https://murallery.com/',
+  'https://murallery.com/blog/',
+  'https://murallery.com/blog/eduardo-kobra/',
+  'https://murallery.com/blog/welcome/',
+  'https://murallery.com/privacy.html'
+]) {
+  assert.ok(sitemap.includes(`<loc>${loc}</loc>`), `sitemap missing ${loc}`);
+}
+assert.doesNotMatch(sitemap, /\/admin/i);
+assert.doesNotMatch(sitemap, /artists/i);
+
+const robots = read('robots.txt');
+assert.match(robots, /Sitemap:\s*https:\/\/murallery\.com\/sitemap\.xml/);
+assert.match(robots, /Disallow:\s*\/admin\/?/);
+
+const og = fs.readFileSync(path.join(root, 'og.png'));
+assert.equal(og[0], 0x89);
+assert.equal(og[1], 0x50);
+// IHDR width/height at bytes 16-23
+const width = og.readUInt32BE(16);
+const height = og.readUInt32BE(20);
+assert.equal(width, 1200, 'og.png width');
+assert.equal(height, 630, 'og.png height');
+
+console.log('ok — sitemap, robots, meta/JSON-LD, favicon, og.png 1200x630');

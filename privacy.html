@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy &amp; cookies · Murallery</title>
+  <meta name="description" content="How Murallery handles analytics cookies, the email waitlist, Formspree, and how to unsubscribe.">
+  <meta name="theme-color" content="#FF8EC2">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="canonical" href="https://murallery.com/privacy.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Murallery">
+  <meta property="og:title" content="Privacy &amp; cookies · Murallery">
+  <meta property="og:description" content="How Murallery handles analytics cookies, the email waitlist, Formspree, and how to unsubscribe.">
+  <meta property="og:image" content="https://murallery.com/og.png">
+  <meta property="og:url" content="https://murallery.com/privacy.html">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Privacy &amp; cookies · Murallery">
+  <meta name="twitter:description" content="How Murallery handles analytics cookies, the email waitlist, Formspree, and how to unsubscribe.">
+  <meta name="twitter:image" content="https://murallery.com/og.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Unbounded:wght@600;800&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --pink:#FF8EC2;
+      --ink:#16161A;
+      --concrete:#F5F2EC;
+      --paper:#FFFFFF;
+      --stone:#5A5650;
+      --muted-light:#CFCAC1;
+    }
+    *,*::before,*::after{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:Inter,system-ui,sans-serif;
+      color:var(--ink);
+      background:var(--paper);
+      -webkit-font-smoothing:antialiased;
+      text-rendering:optimizeLegibility;
+    }
+    img,svg{display:block;max-width:100%}
+    a{color:inherit}
+    .wrap{
+      width:min(1200px,100%);
+      margin-inline:auto;
+      padding-inline:clamp(20px,5vw,56px);
+    }
+    .site-header{
+      padding-block:20px;
+      border-bottom:1px solid rgba(22,22,26,.08);
+    }
+    .site-header .wrap{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:16px;
+      flex-wrap:wrap;
+    }
+    .brand{
+      display:inline-flex;
+      align-items:center;
+      gap:10px;
+      text-decoration:none;
+      color:var(--ink);
+    }
+    .brand svg{width:26px;height:auto;flex-shrink:0}
+    .brand span{
+      font-family:Unbounded,sans-serif;
+      font-weight:800;
+      font-size:20px;
+      letter-spacing:-0.03em;
+      line-height:1;
+    }
+    .header-nav{
+      display:flex;
+      align-items:center;
+      gap:clamp(12px,2.5vw,22px);
+      flex-wrap:wrap;
+    }
+    .header-nav a{
+      font-size:13px;
+      font-weight:600;
+      letter-spacing:.12em;
+      text-transform:uppercase;
+      color:var(--ink);
+      text-decoration:none;
+      white-space:nowrap;
+      border-bottom:2px solid transparent;
+      padding-bottom:2px;
+    }
+    .header-nav a[aria-current="page"],
+    .header-nav a:hover{border-bottom-color:var(--ink)}
+    .brand:focus-visible,
+    .header-nav a:focus-visible,
+    .policy a:focus-visible,
+    .site-footer a:focus-visible{
+      outline:3px solid var(--ink);
+      outline-offset:3px;
+    }
+    .policy{
+      padding-block:clamp(28px,5vw,56px) clamp(64px,9vw,120px);
+    }
+    .policy-inner{max-width:720px}
+    .policy h1{
+      margin:0 0 18px;
+      font-family:Unbounded,sans-serif;
+      font-weight:800;
+      font-size:clamp(32px,5.2vw,52px);
+      line-height:1.08;
+      letter-spacing:-0.03em;
+    }
+    .policy .lede{
+      margin:0 0 clamp(28px,4vw,40px);
+      font-size:clamp(17px,1.35vw,20px);
+      line-height:1.55;
+      color:var(--stone);
+    }
+    .policy h2{
+      margin:clamp(32px,5vw,48px) 0 14px;
+      font-family:Unbounded,sans-serif;
+      font-weight:800;
+      font-size:clamp(22px,3vw,28px);
+      line-height:1.2;
+      letter-spacing:-0.03em;
+    }
+    .policy p,
+    .policy li{
+      margin:0 0 14px;
+      font-size:clamp(16px,1.2vw,18px);
+      line-height:1.6;
+    }
+    .policy ul{margin:0 0 14px;padding-left:1.2em}
+    .policy a{text-decoration:underline}
+    .site-footer a:hover{text-decoration:underline}
+    .site-footer{
+      background:var(--ink);
+      border-top:1px solid #2A2A30;
+      padding-block:28px;
+      font-size:14px;
+      color:var(--muted-light);
+    }
+    .site-footer .wrap{
+      display:flex;
+      flex-wrap:wrap;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px 24px;
+    }
+    .site-footer a{
+      color:var(--muted-light);
+      text-decoration:none;
+    }
+    @media (max-width:480px){
+      .header-nav{gap:14px}
+      .header-nav a{font-size:12px;letter-spacing:.08em}
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="/">
+        <svg viewBox="0 0 100 114" aria-hidden="true">
+          <path d="M50 6C29 6 14 21 14 41c0 24 36 55 36 55s36-31 36-55C86 21 71 6 50 6Z" fill="#16161A"/>
+          <path d="M34 54V30l16 15 16-15v24" fill="none" stroke="#FF8EC2" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>murallery</span>
+      </a>
+      <nav class="header-nav" aria-label="Primary">
+        <a href="/blog/">Blog</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="policy">
+    <article class="wrap policy-inner">
+      <h1>Privacy &amp; cookies</h1>
+      <p class="lede">Plain-language notes on what Murallery collects on this public site, why, and how to opt out.</p>
+
+      <h2>Who we are</h2>
+      <p>Murallery is a map of murals and graffiti, currently a waitlist and blog at <a href="https://murallery.com">murallery.com</a>. Questions about this policy: <a href="mailto:psss@murellary.com">psss@murellary.com</a>.</p>
+
+      <h2>Analytics cookies</h2>
+      <p>If you accept cookies, we may load Google Analytics 4 (GA4) to understand aggregate traffic — which pages are read, roughly where visitors arrive from, and whether the waitlist form works. We do not use analytics to sell ads.</p>
+      <ul>
+        <li>Analytics loads <strong>only after you accept</strong> the cookie banner.</li>
+        <li>Your choice is stored in <code>localStorage</code> on your device so we do not ask again every visit.</li>
+        <li>If you decline, or leave the Measurement ID unset, no GA4 script is loaded.</li>
+      </ul>
+
+      <h2>Email waitlist</h2>
+      <p>When you join the waitlist, we store the email you submit so we can tell you when Murallery launches. That signup is sent to our own waitlist API and, for redundancy, to Formspree (a third-party form service).</p>
+      <p>We may also keep optional marketing context from your first landing visit — UTM parameters (<code>utm_source</code>, <code>utm_medium</code>, <code>utm_campaign</code>) and the HTTP referrer — so we can see which campaigns brought people to the list. That context lives in <code>sessionStorage</code> in your browser for the visit and is included with the waitlist API request when present.</p>
+
+      <h2>Formspree</h2>
+      <p>The homepage form still posts to Formspree so we have a backup inbox for waitlist emails. Formspree processes the email field under their own privacy terms. We do not change Formspree’s behavior for analytics fields.</p>
+
+      <h2>Unsubscribe</h2>
+      <p>To leave the email list, or to ask us to delete your address, email <a href="mailto:psss@murellary.com">psss@murellary.com</a> from the address you used to sign up. We will remove you.</p>
+
+      <h2>What we do not collect here</h2>
+      <p>This public site does not require an account. Admin and internal artist tools live on a separate service and are not covered by this page’s crawlable sitemap.</p>
+
+      <h2>Changes</h2>
+      <p>If this policy changes in a material way, we will update this page. Last updated: December 2026.</p>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div>© 2026 Murallery</div>
+      <div class="site-footer__links">
+        <a href="/privacy.html" aria-current="page">Privacy</a>
+        <a href="mailto:psss@murellary.com">psss@murellary.com</a>
+        <span data-footer-social></span>
+      </div>
+    </div>
+  </footer>
+  <script src="/js/site.js" defer></script>
+</body>
+</html>
