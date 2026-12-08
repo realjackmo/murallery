@@ -4,3 +4,4 @@ Disallow: /admin
 Disallow: /admin/
 
 Sitemap: https://murallery.com/sitemap.xml
+Sitemap: https://murallery-j0sv.onrender.com/sitemap-blog.xml

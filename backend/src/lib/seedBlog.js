@@ -3,7 +3,8 @@
 const fs = require('fs');
 const path = require('path');
 
-const DEFAULT_BLOG_DIR = path.resolve(__dirname, '..', '..', '..', 'blog');
+// Prefer backend/seed/blog so GitHub Pages no longer ships full post HTML.
+const DEFAULT_BLOG_DIR = path.resolve(__dirname, '..', '..', 'seed', 'blog');
 
 function unesc(value) {
   return String(value || '')
@@ -73,7 +74,10 @@ function readStaticPost(blogDir, slug) {
 
   const og = meta(html, 'property', 'og:title')[0];
   const h1 = (html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i) || [])[1];
-  const title = (og || (h1 && text(h1)) || slug).replace(/\s*·\s*Murallery (?:Blog|Journal)\s*$/i, '');
+  const title = (og || (h1 && text(h1)) || slug).replace(
+    /\s*·\s*Murallery(?:\s+(?:Blog|Journal))?\s*$/i,
+    ''
+  );
   const publishedAt =
     meta(html, 'property', 'article:published_time')[0] || null;
   const bodyRaw = extractArticleBody(html);

@@ -16,7 +16,11 @@ function read(rel) {
 
 function extractJsonLd(html) {
   const blocks = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/gi)];
-  return blocks.map((m) => JSON.parse(m[1]));
+  return blocks.map((m) => {
+    const raw = m[1].trim();
+    if (!raw || raw === '{}') return null;
+    return JSON.parse(raw);
+  }).filter(Boolean);
 }
 
 function assertMeta(html, file, checks) {
@@ -39,10 +43,11 @@ const pages = [
     jsonLdType: null
   },
   {
-    file: 'blog/eduardo-kobra/index.html',
-    title: /<title>Eduardo Kobra: the man who paints history in technicolor · Murallery<\/title>/,
-    canonical: /rel="canonical" href="https:\/\/murallery\.com\/blog\/eduardo-kobra\/"/,
-    jsonLdType: 'Article'
+    file: 'blog/post/index.html',
+    title: /<title>Blog · Murallery<\/title>/,
+    canonical: /id="canonical" rel="canonical"/,
+    jsonLdType: null,
+    dynamic: true
   },
   {
     file: 'privacy.html',
@@ -75,6 +80,11 @@ for (const page of pages) {
     ['footer social host', /data-footer-social/]
   ]);
 
+  if (page.dynamic) {
+    assert.match(html, /blog-post\.js/, `${page.file}: blog-post.js`);
+    assert.match(html, /name="robots" content="noindex"/, `${page.file}: default noindex until loaded`);
+  }
+
   if (page.jsonLdType) {
     const ld = extractJsonLd(html);
     assert.ok(ld.length, `${page.file}: expected JSON-LD`);
@@ -87,11 +97,15 @@ assert.match(sitemap, /xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.
 for (const loc of [
   'https://murallery.com/',
   'https://murallery.com/blog/',
-  'https://murallery.com/blog/eduardo-kobra/',
   'https://murallery.com/privacy.html'
 ]) {
   assert.ok(sitemap.includes(`<loc>${loc}</loc>`), `sitemap missing ${loc}`);
 }
+assert.equal(
+  sitemap.includes('https://murallery.com/blog/eduardo-kobra/'),
+  false,
+  'static sitemap must omit per-post URLs (those come from Render /sitemap-blog.xml)'
+);
 assert.equal(
   sitemap.includes('https://murallery.com/blog/welcome/'),
   false,
@@ -99,27 +113,37 @@ assert.equal(
 );
 assert.doesNotMatch(sitemap, /\/admin/i);
 assert.doesNotMatch(sitemap, /artists/i);
+
 assert.equal(
   fs.existsSync(path.join(root, 'blog', 'welcome', 'index.html')),
   false,
   'blog/welcome must not be a public static folder'
 );
-assert.ok(
+assert.equal(
   fs.existsSync(path.join(root, 'blog', '_welcome', 'index.html')),
-  'draft welcome lives under blog/_welcome'
+  false,
+  'blog/_welcome must not ship on Pages'
+);
+assert.ok(
+  fs.existsSync(path.join(root, 'backend', 'seed', 'blog', 'eduardo-kobra', 'index.html')),
+  'seed HTML for eduardo-kobra lives under backend/seed/blog'
 );
 
 const robots = read('robots.txt');
 assert.match(robots, /Sitemap:\s*https:\/\/murallery\.com\/sitemap\.xml/);
+assert.match(robots, /Sitemap:\s*https:\/\/murallery-j0sv\.onrender\.com\/sitemap-blog\.xml/);
 assert.match(robots, /Disallow:\s*\/admin\/?/);
+
+const blogIndex = read('blog/index.html');
+assert.match(blogIndex, /id="posts-list"/);
+assert.doesNotMatch(blogIndex, /class="post-card"/);
 
 const og = fs.readFileSync(path.join(root, 'og.png'));
 assert.equal(og[0], 0x89);
 assert.equal(og[1], 0x50);
-// IHDR width/height at bytes 16-23
 const width = og.readUInt32BE(16);
 const height = og.readUInt32BE(20);
 assert.equal(width, 1200, 'og.png width');
 assert.equal(height, 630, 'og.png height');
 
-console.log('ok — sitemap, robots, meta/JSON-LD, favicon, og.png 1200x630');
+console.log('ok — sitemap, robots, meta, dynamic blog markers, favicon, og.png 1200x630');

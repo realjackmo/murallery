@@ -1,10 +1,26 @@
-name: Blog index is up to date
+name: Blog dynamic surfaces
 on:
   pull_request:
-    paths: ["blog/**", "scripts/build-blog-index.mjs", "sitemap.xml"]
+    paths:
+      - "blog/**"
+      - "js/blog-*.js"
+      - "scripts/build-blog-index.mjs"
+      - "sitemap.xml"
+      - "robots.txt"
+      - "backend/src/routes/blog.js"
+      - "backend/src/lib/blogPublic.js"
+      - "backend/test/blog-*.js"
   push:
     branches: [main]
-    paths: ["blog/**", "scripts/build-blog-index.mjs", "sitemap.xml"]
+    paths:
+      - "blog/**"
+      - "js/blog-*.js"
+      - "scripts/build-blog-index.mjs"
+      - "sitemap.xml"
+      - "robots.txt"
+      - "backend/src/routes/blog.js"
+      - "backend/src/lib/blogPublic.js"
+      - "backend/test/blog-*.js"
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -14,3 +30,9 @@ jobs:
         with:
           node-version: "22"
       - run: node scripts/build-blog-index.mjs --check
+      - run: node scripts/validate-seo.mjs
+      - name: Backend blog tests
+        working-directory: backend
+        run: |
+          npm ci
+          npm test -- --test-name-pattern='blog'
