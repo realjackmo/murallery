@@ -58,11 +58,18 @@ function extractArticleBody(html) {
   return inner.trim();
 }
 
+function isDraftHtml(html) {
+  return /<meta[^>]+name=["']robots["'][^>]+noindex/i.test(html);
+}
+
 function readStaticPost(blogDir, slug) {
   const file = path.join(blogDir, slug, 'index.html');
   if (!fs.existsSync(file)) return null;
   const html = fs.readFileSync(file, 'utf8');
-  if (/<meta[^>]+name=["']robots["'][^>]+noindex/i.test(html)) return null;
+  // Underscore / dot draft folders are skipped by the caller. Posts marked
+  // noindex still seed into admin, but as unpublished so Render /tmp resets
+  // cannot re-publish them on the public API.
+  const draft = isDraftHtml(html);
 
   const og = meta(html, 'property', 'og:title')[0];
   const h1 = (html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i) || [])[1];
@@ -72,15 +79,19 @@ function readStaticPost(blogDir, slug) {
   const bodyRaw = extractArticleBody(html);
   if (!title || !bodyRaw) return null;
 
+  const published = draft ? 0 : 1;
   return {
     slug,
     title,
     body: rewriteAssetUrls(bodyRaw, slug),
     body_format: 'html',
-    published: 1,
-    published_at: publishedAt
-      ? new Date(`${publishedAt.length === 10 ? `${publishedAt}T12:00:00.000Z` : publishedAt}`).toISOString()
-      : new Date().toISOString(),
+    published,
+    published_at:
+      published && publishedAt
+        ? new Date(`${publishedAt.length === 10 ? `${publishedAt}T12:00:00.000Z` : publishedAt}`).toISOString()
+        : published
+          ? new Date().toISOString()
+          : null,
   };
 }
 

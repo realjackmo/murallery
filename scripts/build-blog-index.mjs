@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /*
-  Murallery Blog: rebuild the post cards in blog/index.html.
+  Murallery Blog: rebuild the post cards in blog/index.html and sync
+  blog post URLs in sitemap.xml.
 
   Usage (from the repo root):   node scripts/build-blog-index.mjs
   Check only (CI):              node scripts/build-blog-index.mjs --check
@@ -13,7 +14,9 @@
     <meta property="article:published_time" content="2026-12-01">
     <meta name="description" content="One-sentence summary shown on the card">
   Fallbacks: title from og:title or <h1>; date from the visible byline.
-  Posts with <meta name="robots" content="noindex"> are drafts and skipped.
+  Drafts are skipped from the public index and sitemap:
+    - folder names starting with `_` (e.g. blog/_welcome/)
+    - posts with <meta name="robots" content="noindex">
 */
 import { readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -22,7 +25,9 @@ import { fileURLToPath } from 'node:url';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const BLOG = join(ROOT, 'blog');
 const INDEX = join(BLOG, 'index.html');
+const SITEMAP = join(ROOT, 'sitemap.xml');
 const CHECK = process.argv.includes('--check');
+const SITE = 'https://murallery.com';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -71,11 +76,15 @@ function parseByline(html) {
   return { date };
 }
 
+function isDraftHtml(html) {
+  return /<meta[^>]+name=["']robots["'][^>]+noindex/i.test(html);
+}
+
 function readPost(slug) {
   const file = join(BLOG, slug, 'index.html');
   if (!existsSync(file)) return null;
   const html = readFileSync(file, 'utf8');
-  if (/<meta[^>]+name=["']robots["'][^>]+noindex/i.test(html)) return null;
+  if (isDraftHtml(html)) return null;
   const by = parseByline(html);
   const og = meta(html, 'property', 'og:title')[0];
   const h1 = (html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i) || [])[1];
@@ -92,11 +101,44 @@ function fmtDate(iso) {
   return `${MONTHS[m - 1]} ${d}, ${y}`;
 }
 
-const posts = readdirSync(BLOG, { withFileTypes: true })
-  .filter((d) => d.isDirectory() && !d.name.startsWith('_') && !d.name.startsWith('.'))
-  .map((d) => readPost(d.name))
-  .filter(Boolean)
-  .sort((a, b) => (b.date || '').localeCompare(a.date || '') || a.title.localeCompare(b.title));
+function listPublishedPosts() {
+  return readdirSync(BLOG, { withFileTypes: true })
+    .filter((d) => d.isDirectory() && !d.name.startsWith('_') && !d.name.startsWith('.'))
+    .map((d) => readPost(d.name))
+    .filter(Boolean)
+    .sort((a, b) => (b.date || '').localeCompare(a.date || '') || a.title.localeCompare(b.title));
+}
+
+function buildSitemap(posts) {
+  const staticUrls = [
+    { loc: `${SITE}/`, changefreq: 'weekly', priority: '1.0' },
+    { loc: `${SITE}/blog/`, changefreq: 'weekly', priority: '0.8' },
+  ];
+  const postUrls = posts.map((p) => ({
+    loc: `${SITE}${p.href}`,
+    changefreq: 'monthly',
+    priority: '0.7',
+  }));
+  const trailing = [{ loc: `${SITE}/privacy.html`, changefreq: 'yearly', priority: '0.3' }];
+
+  const entries = [...staticUrls, ...postUrls, ...trailing]
+    .map(
+      (u) => `  <url>
+    <loc>${u.loc}</loc>
+    <changefreq>${u.changefreq}</changefreq>
+    <priority>${u.priority}</priority>
+  </url>`
+    )
+    .join('\n');
+
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${entries}
+</urlset>
+`;
+}
+
+const posts = listPublishedPosts();
 
 const cards = posts
   .map(
@@ -115,16 +157,32 @@ if (!markerRe.test(index)) {
   process.exit(1);
 }
 const block = `<!-- POSTS:START -->\n${cards}\n        <!-- POSTS:END -->`;
-const next = index.replace(markerRe, block);
+const nextIndex = index.replace(markerRe, block);
+
+if (!existsSync(SITEMAP)) {
+  console.error('sitemap.xml is missing at repo root');
+  process.exit(1);
+}
+const nextSitemap = buildSitemap(posts);
+const currentSitemap = readFileSync(SITEMAP, 'utf8');
 
 if (CHECK) {
-  if (next !== index) {
+  let failed = false;
+  if (nextIndex !== index) {
     console.error('blog/index.html is out of date. Run: node scripts/build-blog-index.mjs');
-    process.exit(1);
+    failed = true;
   }
-  console.log(`OK — ${posts.length} post card${posts.length === 1 ? '' : 's'} up to date`);
+  if (nextSitemap !== currentSitemap) {
+    console.error('sitemap.xml is out of date. Run: node scripts/build-blog-index.mjs');
+    failed = true;
+  }
+  if (failed) process.exit(1);
+  console.log(`OK — ${posts.length} published post card${posts.length === 1 ? '' : 's'} + sitemap up to date`);
   process.exit(0);
 }
 
-writeFileSync(INDEX, next);
-console.log(`Updated blog/index.html with ${posts.length} post card${posts.length === 1 ? '' : 's'}`);
+writeFileSync(INDEX, nextIndex);
+writeFileSync(SITEMAP, nextSitemap);
+console.log(
+  `Updated blog/index.html and sitemap.xml with ${posts.length} published post${posts.length === 1 ? '' : 's'}`
+);

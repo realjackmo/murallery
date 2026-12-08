@@ -39,12 +39,6 @@ const pages = [
     jsonLdType: null
   },
   {
-    file: 'blog/welcome/index.html',
-    title: /<title>Welcome to the Murallery Blog · Murallery<\/title>/,
-    canonical: /rel="canonical" href="https:\/\/murallery\.com\/blog\/welcome\/"/,
-    jsonLdType: 'Article'
-  },
-  {
     file: 'blog/eduardo-kobra/index.html',
     title: /<title>Eduardo Kobra: the man who paints history in technicolor · Murallery<\/title>/,
     canonical: /rel="canonical" href="https:\/\/murallery\.com\/blog\/eduardo-kobra\/"/,
@@ -94,13 +88,26 @@ for (const loc of [
   'https://murallery.com/',
   'https://murallery.com/blog/',
   'https://murallery.com/blog/eduardo-kobra/',
-  'https://murallery.com/blog/welcome/',
   'https://murallery.com/privacy.html'
 ]) {
   assert.ok(sitemap.includes(`<loc>${loc}</loc>`), `sitemap missing ${loc}`);
 }
+assert.equal(
+  sitemap.includes('https://murallery.com/blog/welcome/'),
+  false,
+  'sitemap must omit draft/unpublished welcome post'
+);
 assert.doesNotMatch(sitemap, /\/admin/i);
 assert.doesNotMatch(sitemap, /artists/i);
+assert.equal(
+  fs.existsSync(path.join(root, 'blog', 'welcome', 'index.html')),
+  false,
+  'blog/welcome must not be a public static folder'
+);
+assert.ok(
+  fs.existsSync(path.join(root, 'blog', '_welcome', 'index.html')),
+  'draft welcome lives under blog/_welcome'
+);
 
 const robots = read('robots.txt');
 assert.match(robots, /Sitemap:\s*https:\/\/murallery\.com\/sitemap\.xml/);
