@@ -128,7 +128,7 @@ See [`.env.example`](./.env.example). Required for a useful local run:
 | `BASE_URL` | e.g. `http://localhost:3000` — used for Google callback |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Optional until you enable Google |
 | `CORS_ORIGINS` | Comma-separated origins for public waitlist POST (default `https://murallery.com,https://www.murallery.com`) |
-| `FORMSPREE_FORM_ID` | Legacy import docs only (`mjywnowo`) |
+| `FORMSPREE_FORM_ID` | Live Formspree form ID (`mjywnowo`) — homepage also POSTs here |
 | `SITE_URL` | Public site origin for brand/home links and blog asset URLs (default `https://murallery.com`) |
 | `SEED_ARTISTS` | Set `0` to skip artist CSV seed on boot |
 | `SEED_BLOG` | Set `0` to skip inserting missing Blog posts from `blog/` |
@@ -149,13 +149,17 @@ Google sign-in only succeeds for an **existing** admin email (or the bootstrap `
 
 ## Waitlist (public signup)
 
-The static homepage posts JSON to `POST {BASE_URL}/api/waitlist` with `{ "email": "..." }`.
-Rows land in admin Waitlist with `source=api`. CORS allows `https://murallery.com` and
+The static homepage dual-posts on submit:
+
+1. Formspree (`https://formspree.io/f/mjywnowo`) with the original FormData UX
+2. `POST {BASE_URL}/api/waitlist` with `{ "email": "..." }` so admin **Waiting list / Emails** shows the row (`source=api`)
+
+Either destination succeeding is enough for the success UX; a failure in one does not block the other. CORS allows `https://murallery.com` and
 `https://www.murallery.com` by default (`CORS_ORIGINS` overrides). Helmet
 `Cross-Origin-Resource-Policy` is `cross-origin` so the browser can read the JSON response.
 
 Admin can always create/edit/delete waitlist rows (sources: `manual`, `api`, `formspree`, `import`).
-Legacy Formspree ID `mjywnowo` remains documented for optional imports only.
+Formspree ID `mjywnowo` remains the live Formspree endpoint (also in `FORMSPREE_FORM_ID`).
 
 ## Blog → static site
 
