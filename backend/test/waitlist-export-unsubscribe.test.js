@@ -75,7 +75,7 @@ describe('waitlist UTM, CSV export, unsubscribe', () => {
     process.env.ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'admin@murallery.test';
     process.env.ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'test-admin-password-123';
     process.env.BASE_URL = 'https://murallery-j0sv.onrender.com';
-    db = createDb({ seedArtists: false, seedBlog: false });
+    db = await createDb({ seedArtists: false, seedBlog: false });
 
     const app = express();
     app.use(express.json());
@@ -97,12 +97,12 @@ describe('waitlist UTM, CSV export, unsubscribe', () => {
 
   after(async () => {
     if (server) await new Promise((resolve) => server.close(resolve));
-    if (db) db.close();
+    if (db) await db.close();
     if (tmpDir) fs.rmSync(tmpDir, { recursive: true, force: true });
   });
 
-  beforeEach(() => {
-    db.prepare('DELETE FROM waitlist_emails').run();
+  beforeEach(async () => {
+    await db.prepare('DELETE FROM waitlist_emails').run();
   });
 
   it('stores optional utm fields on public signup', async () => {
@@ -122,7 +122,7 @@ describe('waitlist UTM, CSV export, unsubscribe', () => {
       }),
     });
     assert.equal(res.status, 201);
-    const row = db
+    const row = await db
       .prepare(
         `SELECT utm_source, utm_medium, utm_campaign, referrer, unsubscribe_token, unsubscribed
          FROM waitlist_emails WHERE email = ?`
@@ -144,7 +144,7 @@ describe('waitlist UTM, CSV export, unsubscribe', () => {
       body: JSON.stringify({ email }),
     });
     assert.equal(res.status, 201);
-    const row = db.prepare(`SELECT * FROM waitlist_emails WHERE email = ?`).get(email);
+    const row = await db.prepare(`SELECT * FROM waitlist_emails WHERE email = ?`).get(email);
     assert.equal(row.utm_source, null);
     assert.ok(row.unsubscribe_token);
   });
@@ -160,9 +160,11 @@ describe('waitlist UTM, CSV export, unsubscribe', () => {
       }),
     });
     assert.equal(first.status, 201);
-    const tokenBefore = db
-      .prepare(`SELECT unsubscribe_token FROM waitlist_emails WHERE email = ?`)
-      .get(email).unsubscribe_token;
+    const tokenBefore = (
+      await db
+        .prepare(`SELECT unsubscribe_token FROM waitlist_emails WHERE email = ?`)
+        .get(email)
+    ).unsubscribe_token;
 
     const second = await fetch(`${baseUrl}/api/waitlist`, {
       method: 'POST',
@@ -176,7 +178,7 @@ describe('waitlist UTM, CSV export, unsubscribe', () => {
     const body = await second.json();
     assert.equal(body.alreadyExists, true);
 
-    const rows = db.prepare(`SELECT * FROM waitlist_emails WHERE email = ?`).all(email);
+    const rows = await db.prepare(`SELECT * FROM waitlist_emails WHERE email = ?`).all(email);
     assert.equal(rows.length, 1);
     assert.equal(rows[0].utm_source, 'first');
     assert.equal(rows[0].unsubscribe_token, tokenBefore);
@@ -228,9 +230,11 @@ describe('waitlist UTM, CSV export, unsubscribe', () => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email: gone }),
     });
-    const token = db
-      .prepare(`SELECT unsubscribe_token FROM waitlist_emails WHERE email = ?`)
-      .get(gone).unsubscribe_token;
+    const token = (
+      await db
+        .prepare(`SELECT unsubscribe_token FROM waitlist_emails WHERE email = ?`)
+        .get(gone)
+    ).unsubscribe_token;
 
     const unsub = await fetch(`${baseUrl}/unsubscribe?token=${encodeURIComponent(token)}`);
     assert.equal(unsub.status, 200);
@@ -253,9 +257,11 @@ describe('waitlist UTM, CSV export, unsubscribe', () => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email }),
     });
-    const token = db
-      .prepare(`SELECT unsubscribe_token FROM waitlist_emails WHERE email = ?`)
-      .get(email).unsubscribe_token;
+    const token = (
+      await db
+        .prepare(`SELECT unsubscribe_token FROM waitlist_emails WHERE email = ?`)
+        .get(email)
+    ).unsubscribe_token;
 
     const res = await fetch(`${baseUrl}/unsubscribe?token=${encodeURIComponent(token)}`);
     assert.equal(res.status, 200);
@@ -264,7 +270,7 @@ describe('waitlist UTM, CSV export, unsubscribe', () => {
     assert.match(html, /Murallery/);
     assert.match(html, new RegExp(email.replace('.', '\\.')));
 
-    const row = db
+    const row = await db
       .prepare(`SELECT unsubscribed, unsubscribed_at FROM waitlist_emails WHERE email = ?`)
       .get(email);
     assert.equal(row.unsubscribed, 1);
@@ -282,9 +288,11 @@ describe('waitlist UTM, CSV export, unsubscribe', () => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email }),
     });
-    const token = db
-      .prepare(`SELECT unsubscribe_token FROM waitlist_emails WHERE email = ?`)
-      .get(email).unsubscribe_token;
+    const token = (
+      await db
+        .prepare(`SELECT unsubscribe_token FROM waitlist_emails WHERE email = ?`)
+        .get(email)
+    ).unsubscribe_token;
     await fetch(`${baseUrl}/unsubscribe?token=${encodeURIComponent(token)}`);
 
     const res = await fetch(`${baseUrl}/api/waitlist`, {
@@ -314,7 +322,7 @@ describe('waitlist UTM, CSV export, unsubscribe', () => {
 });
 
 describe('waitlist migration backfill', () => {
-  it('adds UTM/unsubscribe columns and tokens to an existing DB', () => {
+  it('adds UTM/unsubscribe columns and tokens to an existing DB', async () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'murallery-waitlist-migrate-'));
     const dbPath = path.join(tmpDir, 'legacy.sqlite');
     process.env.SQLITE_PATH = dbPath;
@@ -335,11 +343,10 @@ describe('waitlist migration backfill', () => {
     `);
     legacy.close();
 
-    const db = createDb({ seedArtists: false, seedBlog: false });
-    const cols = db
+    const db = await createDb({ seedArtists: false, seedBlog: false });
+    const cols = (await db
       .prepare(`PRAGMA table_info(waitlist_emails)`)
-      .all()
-      .map((c) => c.name);
+      .all()).map((c) => c.name);
     for (const col of [
       'utm_source',
       'utm_medium',
@@ -351,12 +358,12 @@ describe('waitlist migration backfill', () => {
     ]) {
       assert.ok(cols.includes(col), `missing column ${col}`);
     }
-    const row = db
+    const row = await db
       .prepare(`SELECT unsubscribe_token, unsubscribed FROM waitlist_emails WHERE email = ?`)
       .get('legacy@example.com');
     assert.ok(row.unsubscribe_token);
     assert.equal(row.unsubscribed, 0);
-    db.close();
+    await db.close();
     fs.rmSync(tmpDir, { recursive: true, force: true });
   });
 });

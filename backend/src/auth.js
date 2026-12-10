@@ -11,11 +11,11 @@ function configurePassport(db) {
     done(null, user.id);
   });
 
-  passport.deserializeUser((id, done) => {
+  passport.deserializeUser(async (id, done) => {
     try {
-      const user = db.prepare(
-        `SELECT id, email, name, role, google_id FROM users WHERE id = ?`
-      ).get(id);
+      const user = await db
+        .prepare(`SELECT id, email, name, role, google_id FROM users WHERE id = ?`)
+        .get(id);
       done(null, user || false);
     } catch (err) {
       done(err);
@@ -25,9 +25,9 @@ function configurePassport(db) {
   passport.use(
     new LocalStrategy(
       { usernameField: 'email', passwordField: 'password' },
-      (email, password, done) => {
+      async (email, password, done) => {
         try {
-          const user = db
+          const user = await db
             .prepare(`SELECT * FROM users WHERE email = ? COLLATE NOCASE`)
             .get(String(email || '').trim().toLowerCase());
 
@@ -65,7 +65,7 @@ function configurePassport(db) {
           clientSecret,
           callbackURL: `${baseUrl}/auth/google/callback`,
         },
-        (accessToken, refreshToken, profile, done) => {
+        async (accessToken, refreshToken, profile, done) => {
           try {
             const googleId = profile.id;
             const email = (profile.emails && profile.emails[0] && profile.emails[0].value
@@ -78,36 +78,33 @@ function configurePassport(db) {
               return done(null, false, { message: 'Google account has no email.' });
             }
 
-            let user = db
-              .prepare(`SELECT * FROM users WHERE google_id = ?`)
-              .get(googleId);
+            let user = await db.prepare(`SELECT * FROM users WHERE google_id = ?`).get(googleId);
 
             if (!user) {
-              user = db
+              user = await db
                 .prepare(`SELECT * FROM users WHERE email = ? COLLATE NOCASE`)
                 .get(email);
 
               if (user) {
-                db.prepare(
-                  `UPDATE users SET google_id = ?, name = COALESCE(name, ?) WHERE id = ?`
-                ).run(googleId, name, user.id);
+                await db
+                  .prepare(
+                    `UPDATE users SET google_id = ?, name = COALESCE(name, ?) WHERE id = ?`
+                  )
+                  .run(googleId, name, user.id);
                 user.google_id = googleId;
               } else {
-                // Only allow Google login for existing admin accounts.
-                // First-time Google users are rejected unless they match ADMIN_EMAIL
-                // and no users exist yet (bootstrap edge), or an admin already exists
-                // with that email.
                 const adminEmail = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
-                const userCount = db.prepare('SELECT COUNT(*) AS n FROM users').get().n;
+                const countRow = await db.prepare('SELECT COUNT(*) AS n FROM users').get();
+                const userCount = Number(countRow && countRow.n) || 0;
 
                 if (userCount === 0 && adminEmail && email === adminEmail) {
-                  const info = db
+                  const info = await db
                     .prepare(
                       `INSERT INTO users (email, google_id, name, role)
                        VALUES (?, ?, ?, 'admin')`
                     )
                     .run(email, googleId, name);
-                  user = db.prepare(`SELECT * FROM users WHERE id = ?`).get(info.lastInsertRowid);
+                  user = await db.prepare(`SELECT * FROM users WHERE id = ?`).get(info.lastInsertRowid);
                 } else {
                   return done(null, false, {
                     message:

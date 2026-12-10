@@ -33,8 +33,8 @@ function pinSelect() {
           JOIN artists a ON a.id = w.artist_id`;
 }
 
-function getPin(db, id) {
-  return db.prepare(`${pinSelect()} WHERE p.id = ?`).get(Number(id));
+async function getPin(db, id) {
+  return await db.prepare(`${pinSelect()} WHERE p.id = ?`).get(Number(id));
 }
 
 function parseStatus(value, fallback = 'draft') {
@@ -119,9 +119,10 @@ function parsePinBody(body, existing) {
 function createLocationsRouter(db) {
   const router = express.Router();
 
-  router.get('/public', (_req, res) => {
+  router.get('/public', async (_req, res, next) => {
+    try {
     setPublicCache(res);
-    const rows = db
+    const rows = await db
       .prepare(
         `${pinSelect()}
          WHERE p.status = 'published'
@@ -130,10 +131,13 @@ function createLocationsRouter(db) {
       .all();
     const items = applyOverlapOffsets(rows.map(formatPublicPin));
     res.json({ items });
+    } catch (err) {
+      next(err);
+    }
   });
 
-  router.get('/public/:id', (req, res) => {
-    const row = db
+  router.get('/public/:id', async (req, res, next) => {
+    const row =  await db
       .prepare(`${pinSelect()} WHERE p.id = ? AND p.status = 'published'`)
       .get(Number(req.params.id));
     if (!row) return res.status(404).json({ error: 'Not found.' });
@@ -142,8 +146,8 @@ function createLocationsRouter(db) {
     res.json({ item });
   });
 
-  router.get('/', requireAdmin, (_req, res) => {
-    const rows = db
+  router.get('/', requireAdmin, async (_req, res, next) => {
+    const rows =  await db
       .prepare(
         `${pinSelect()}
          ORDER BY datetime(p.updated_at) DESC, p.id DESC`
@@ -152,8 +156,8 @@ function createLocationsRouter(db) {
     res.json({ items: rows.map(formatAdminPin) });
   });
 
-  router.get('/works-options', requireAdmin, (_req, res) => {
-    const rows = db
+  router.get('/works-options', requireAdmin, async (_req, res, next) => {
+    const rows =  await db
       .prepare(
         `SELECT w.id, w.name, w.external_id, w.city, w.country, w.lat, w.lng, w.address,
                 a.name AS artist_name, a.slug AS artist_slug,
@@ -191,18 +195,18 @@ function createLocationsRouter(db) {
     });
   });
 
-  router.get('/:id', requireAdmin, (req, res) => {
-    const row = getPin(db, req.params.id);
+  router.get('/:id', requireAdmin, async (req, res, next) => {
+    const row = await getPin(db, req.params.id);
     if (!row) return res.status(404).json({ error: 'Not found.' });
     res.json({ item: formatAdminPin(row) });
   });
 
-  router.post('/', requireAdmin, (req, res) => {
+  router.post('/', requireAdmin, async (req, res, next) => {
     const parsed = parsePinBody(req.body, null);
     if (!Number.isInteger(parsed.workId) || parsed.workId <= 0) {
       return res.status(400).json({ error: 'work_id is required.' });
     }
-    const work = db.prepare(`SELECT id FROM works WHERE id = ?`).get(parsed.workId);
+    const work = await db.prepare(`SELECT id FROM works WHERE id = ?`).get(parsed.workId);
     if (!work) return res.status(400).json({ error: 'Artwork not found.' });
     if (!parsed.status) {
       return res.status(400).json({ error: 'Status must be published or draft.' });
@@ -211,8 +215,8 @@ function createLocationsRouter(db) {
     if (coords.error) return res.status(400).json({ error: coords.error });
 
     try {
-      const info = db
-        .prepare(
+      const info =  await db
+      .prepare(
           `INSERT INTO map_pins
             (work_id, place_name, address, latitude, longitude, status, note, updated_at)
            VALUES (?, ?, ?, ?, ?, ?, ?, datetime('now'))`
@@ -226,7 +230,7 @@ function createLocationsRouter(db) {
           parsed.status,
           parsed.note
         );
-      const item = formatAdminPin(getPin(db, info.lastInsertRowid));
+      const item = formatAdminPin(await getPin(db, info.lastInsertRowid));
       return res.status(201).json({ item });
     } catch (err) {
       if (String(err.message).includes('UNIQUE')) {
@@ -236,16 +240,16 @@ function createLocationsRouter(db) {
     }
   });
 
-  router.put('/:id', requireAdmin, (req, res) => {
+  router.put('/:id', requireAdmin, async (req, res, next) => {
     const id = Number(req.params.id);
-    const existing = getPin(db, id);
+    const existing = await getPin(db, id);
     if (!existing) return res.status(404).json({ error: 'Not found.' });
 
     const parsed = parsePinBody(req.body, existing);
     if (!Number.isInteger(parsed.workId) || parsed.workId <= 0) {
       return res.status(400).json({ error: 'work_id is required.' });
     }
-    const work = db.prepare(`SELECT id FROM works WHERE id = ?`).get(parsed.workId);
+    const work = await db.prepare(`SELECT id FROM works WHERE id = ?`).get(parsed.workId);
     if (!work) return res.status(400).json({ error: 'Artwork not found.' });
     if (!parsed.status) {
       return res.status(400).json({ error: 'Status must be published or draft.' });
@@ -254,7 +258,7 @@ function createLocationsRouter(db) {
     if (coords.error) return res.status(400).json({ error: coords.error });
 
     try {
-      db.prepare(
+      await db.prepare(
         `UPDATE map_pins
          SET work_id = ?, place_name = ?, address = ?, latitude = ?, longitude = ?,
              status = ?, note = ?, updated_at = datetime('now')
@@ -269,7 +273,7 @@ function createLocationsRouter(db) {
         parsed.note,
         id
       );
-      return res.json({ item: formatAdminPin(getPin(db, id)) });
+      return res.json({ item: formatAdminPin(await getPin(db, id)) });
     } catch (err) {
       if (String(err.message).includes('UNIQUE')) {
         return res.status(409).json({ error: 'That artwork already has a map pin.' });
@@ -278,9 +282,9 @@ function createLocationsRouter(db) {
     }
   });
 
-  router.delete('/:id', requireAdmin, (req, res) => {
+  router.delete('/:id', requireAdmin, async (req, res, next) => {
     const id = Number(req.params.id);
-    const result = db.prepare(`DELETE FROM map_pins WHERE id = ?`).run(id);
+    const result = await db.prepare(`DELETE FROM map_pins WHERE id = ?`).run(id);
     if (result.changes === 0) return res.status(404).json({ error: 'Not found.' });
     res.json({ ok: true });
   });

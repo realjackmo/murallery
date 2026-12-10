@@ -52,7 +52,6 @@ function extractArticleBody(html) {
   const articleMatch = html.match(/<article\b[^>]*>([\s\S]*?)<\/article>/i);
   if (!articleMatch) return '';
   let inner = articleMatch[1];
-  // Drop chrome that belongs to the static page shell.
   inner = inner.replace(/<nav\b[^>]*>[\s\S]*?<\/nav>/i, '');
   inner = inner.replace(/<h1\b[^>]*>[\s\S]*?<\/h1>/i, '');
   inner = inner.replace(/<p\b[^>]*class=["'][^"']*\bbyline\b[^"']*["'][^>]*>[\s\S]*?<\/p>/i, '');
@@ -67,9 +66,6 @@ function readStaticPost(blogDir, slug) {
   const file = path.join(blogDir, slug, 'index.html');
   if (!fs.existsSync(file)) return null;
   const html = fs.readFileSync(file, 'utf8');
-  // Underscore / dot draft folders are skipped by the caller. Posts marked
-  // noindex still seed into admin, but as unpublished so Render /tmp resets
-  // cannot re-publish them on the public API.
   const draft = isDraftHtml(html);
 
   const og = meta(html, 'property', 'og:title')[0];
@@ -113,7 +109,7 @@ function resolveBlogDir(options = {}) {
  * Insert static Blog posts (blog/<slug>/index.html) that are missing from
  * blog_posts. Never overwrites an existing slug (admin edits win).
  */
-function seedBlogFromStatic(db, options = {}) {
+async function seedBlogFromStatic(db, options = {}) {
   if (process.env.SEED_BLOG === '0') {
     return { inserted: 0, skipped: 0, missingDir: false };
   }
@@ -130,18 +126,18 @@ function seedBlogFromStatic(db, options = {}) {
     .map((d) => d.name)
     .sort();
 
-  const insert = db.prepare(
-    `INSERT INTO blog_posts (slug, title, body, body_format, published, published_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, datetime('now'))`
-  );
-  const exists = db.prepare(`SELECT 1 AS ok FROM blog_posts WHERE slug = ?`);
-
   let inserted = 0;
   let skipped = 0;
 
-  const tx = db.transaction(() => {
+  await db.transaction(async (tx) => {
+    const txInsert = tx.prepare(
+      `INSERT INTO blog_posts (slug, title, body, body_format, published, published_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, datetime('now'))`
+    );
+    const txExists = tx.prepare(`SELECT 1 AS ok FROM blog_posts WHERE slug = ?`);
+
     for (const slug of slugs) {
-      if (exists.get(slug)) {
+      if (await txExists.get(slug)) {
         skipped += 1;
         continue;
       }
@@ -150,7 +146,7 @@ function seedBlogFromStatic(db, options = {}) {
         skipped += 1;
         continue;
       }
-      insert.run(
+      await txInsert.run(
         post.slug,
         post.title,
         post.body,
@@ -161,8 +157,6 @@ function seedBlogFromStatic(db, options = {}) {
       inserted += 1;
     }
   });
-
-  tx();
 
   if (inserted > 0) {
     console.log(`[db] Seeded ${inserted} blog post${inserted === 1 ? '' : 's'} from ${blogDir}`);

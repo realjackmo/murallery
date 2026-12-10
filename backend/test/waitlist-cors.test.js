@@ -68,7 +68,7 @@ describe('POST /api/waitlist', () => {
     process.env.SQLITE_PATH = path.join(tmpDir, 'test.sqlite');
     process.env.ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'admin@murallery.test';
     process.env.ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'test-admin-password-123';
-    db = createDb({ seedArtists: false, seedBlog: false });
+    db = await createDb({ seedArtists: false, seedBlog: false });
 
     const app = express();
     app.use(express.json());
@@ -80,7 +80,7 @@ describe('POST /api/waitlist', () => {
 
   after(async () => {
     if (server) await new Promise((resolve) => server.close(resolve));
-    if (db) db.close();
+    if (db) await db.close();
     if (tmpDir) fs.rmSync(tmpDir, { recursive: true, force: true });
   });
 
@@ -96,7 +96,7 @@ describe('POST /api/waitlist', () => {
     assert.equal(body.ok, true);
     assert.equal(body.email, email);
 
-    const row = db
+    const row = await db
       .prepare(`SELECT email, source, unsubscribe_token FROM waitlist_emails WHERE email = ?`)
       .get(email);
     assert.ok(row);

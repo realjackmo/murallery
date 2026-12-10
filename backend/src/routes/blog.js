@@ -20,9 +20,9 @@ function slugify(value) {
     .slice(0, 120);
 }
 
-function listPublishedRows(db) {
-  return db
-    .prepare(
+async function listPublishedRows(db) {
+  return await db
+      .prepare(
       `SELECT id, slug, title, body, body_format, published_at, created_at, updated_at
        FROM blog_posts
        WHERE published = 1
@@ -32,8 +32,8 @@ function listPublishedRows(db) {
 }
 
 function createBlogSitemapHandler(db) {
-  return function blogSitemapHandler(req, res) {
-    const rows = listPublishedRows(db);
+  return async function blogSitemapHandler(req, res, next) {
+    const rows = await listPublishedRows(db);
     setPublicCache(res);
     res.type('application/xml').send(buildBlogSitemapXml(rows));
   };
@@ -43,13 +43,13 @@ function createBlogRouter(db) {
   const router = express.Router();
 
   // Public: published posts for the GitHub Pages blog UI
-  router.get('/public', (req, res) => {
+  router.get('/public', async (req, res, next) => {
     setPublicCache(res);
-    res.json({ items: listPublishedRows(db).map(formatPublicListItem) });
+    res.json({ items: (await listPublishedRows(db)).map(formatPublicListItem) });
   });
 
-  router.get('/public/:slug', (req, res) => {
-    const row = db
+  router.get('/public/:slug', async (req, res, next) => {
+    const row =  await db
       .prepare(
         `SELECT id, slug, title, body, body_format, published_at, created_at, updated_at
          FROM blog_posts
@@ -64,8 +64,8 @@ function createBlogRouter(db) {
   // Published-only blog URLs for search engines (also mounted at /sitemap-blog.xml)
   router.get('/sitemap.xml', createBlogSitemapHandler(db));
 
-  router.get('/', requireAdmin, (req, res) => {
-    const rows = db
+  router.get('/', requireAdmin, async (req, res, next) => {
+    const rows =  await db
       .prepare(
         `SELECT id, slug, title, body, body_format, published, published_at, created_at, updated_at
          FROM blog_posts
@@ -75,8 +75,8 @@ function createBlogRouter(db) {
     res.json({ items: rows });
   });
 
-  router.get('/:id', requireAdmin, (req, res) => {
-    const row = db
+  router.get('/:id', requireAdmin, async (req, res, next) => {
+    const row =  await db
       .prepare(
         `SELECT id, slug, title, body, body_format, published, published_at, created_at, updated_at
          FROM blog_posts WHERE id = ?`
@@ -86,7 +86,7 @@ function createBlogRouter(db) {
     res.json({ item: row });
   });
 
-  router.post('/', requireAdmin, (req, res) => {
+  router.post('/', requireAdmin, async (req, res, next) => {
     const title = String((req.body && req.body.title) || '').trim();
     let slug = String((req.body && req.body.slug) || '').trim().toLowerCase() || slugify(title);
     const body = String((req.body && req.body.body) || '');
@@ -104,15 +104,15 @@ function createBlogRouter(db) {
       : null;
 
     try {
-      const info = db
-        .prepare(
+      const info =  await db
+      .prepare(
           `INSERT INTO blog_posts (slug, title, body, body_format, published, published_at, updated_at)
            VALUES (?, ?, ?, ?, ?, ?, datetime('now'))`
         )
         .run(slug, title, body, bodyFormat, published, publishedAt);
 
-      const item = db
-        .prepare(
+      const item =  await db
+      .prepare(
           `SELECT id, slug, title, body, body_format, published, published_at, created_at, updated_at
            FROM blog_posts WHERE id = ?`
         )
@@ -127,9 +127,9 @@ function createBlogRouter(db) {
     }
   });
 
-  router.put('/:id', requireAdmin, (req, res) => {
+  router.put('/:id', requireAdmin, async (req, res, next) => {
     const id = Number(req.params.id);
-    const existing = db.prepare(`SELECT * FROM blog_posts WHERE id = ?`).get(id);
+    const existing = await db.prepare(`SELECT * FROM blog_posts WHERE id = ?`).get(id);
     if (!existing) return res.status(404).json({ error: 'Not found.' });
 
     const title =
@@ -170,15 +170,15 @@ function createBlogRouter(db) {
     }
 
     try {
-      db.prepare(
+      await db.prepare(
         `UPDATE blog_posts
          SET slug = ?, title = ?, body = ?, body_format = ?, published = ?, published_at = ?,
              updated_at = datetime('now')
          WHERE id = ?`
       ).run(slug, title, body, bodyFormat, published, publishedAt, id);
 
-      const item = db
-        .prepare(
+      const item =  await db
+      .prepare(
           `SELECT id, slug, title, body, body_format, published, published_at, created_at, updated_at
            FROM blog_posts WHERE id = ?`
         )
@@ -193,9 +193,9 @@ function createBlogRouter(db) {
     }
   });
 
-  router.delete('/:id', requireAdmin, (req, res) => {
+  router.delete('/:id', requireAdmin, async (req, res, next) => {
     const id = Number(req.params.id);
-    const result = db.prepare(`DELETE FROM blog_posts WHERE id = ?`).run(id);
+    const result = await db.prepare(`DELETE FROM blog_posts WHERE id = ?`).run(id);
     if (result.changes === 0) return res.status(404).json({ error: 'Not found.' });
     res.json({ ok: true });
   });

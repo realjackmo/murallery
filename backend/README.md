@@ -200,6 +200,19 @@ Posts live in SQLite. Published posts power the GitHub Pages blog via `/api/blog
 - Production requires a strong `SESSION_SECRET` and `NODE_ENV=production` (enables secure cookies).
 - Protect the host with HTTPS in production so OAuth and cookies stay safe.
 
+## Vercel + Supabase (feature-flagged)
+
+Until cutover, **leave `DATABASE_URL` unset on Render** so SQLite keeps working. Vercel uses repo-root `vercel.json` + `api/index.js` (Express via serverless). Activate Postgres/Storage only with env on the Vercel project:
+
+| Variable | Purpose |
+| --- | --- |
+| `DATABASE_URL` | Supabase Postgres (enables Postgres mode + `connect-pg-simple` sessions) |
+| `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY` | Admin image uploads → Storage (optional; disk `/uploads` otherwise) |
+| `SUPABASE_STORAGE_BUCKET` | Default `uploads` |
+| `BASE_URL` / `SITE_URL` | After cutover: `https://murallery.com` |
+
+Schema: `../supabase/migrations/`. Copy data: `npm run migrate:postgres` (needs `SQLITE_PATH` + `DATABASE_URL`). Plan doc lives in the project store (`docs/vercel-supabase-migration-plan.md`).
+
 ## Deploy on Render (free web service)
 
 Repo-root [`render.yaml`](../render.yaml) defines a Blueprint for a free Node web service:

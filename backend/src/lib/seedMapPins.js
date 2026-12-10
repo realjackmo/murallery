@@ -50,7 +50,7 @@ const SAMPLE_PINS = [
   },
 ];
 
-function seedMapPins(db, options = {}) {
+async function seedMapPins(db, options = {}) {
   if (process.env.SEED_LOCATIONS === '0' || process.env.SEED_MAP_PINS === '0' || options.disabled) {
     return { inserted: 0, skipped: 0 };
   }
@@ -67,18 +67,26 @@ function seedMapPins(db, options = {}) {
   let inserted = 0;
   let skipped = 0;
 
-  const tx = db.transaction(() => {
+  await db.transaction(async (tx) => {
+    const txFindWork = tx.prepare(`SELECT id FROM works WHERE external_id = ?`);
+    const txPinExists = tx.prepare(`SELECT 1 AS ok FROM map_pins WHERE work_id = ?`);
+    const txInsert = tx.prepare(
+      `INSERT INTO map_pins
+        (work_id, place_name, address, latitude, longitude, status, note, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, datetime('now'))`
+    );
+
     for (const sample of samples) {
-      const work = findWork.get(sample.workExternalId);
+      const work = await txFindWork.get(sample.workExternalId);
       if (!work) {
         skipped += 1;
         continue;
       }
-      if (pinExists.get(work.id)) {
+      if (await txPinExists.get(work.id)) {
         skipped += 1;
         continue;
       }
-      insert.run(
+      await txInsert.run(
         work.id,
         sample.place_name || null,
         sample.address || null,
@@ -91,8 +99,6 @@ function seedMapPins(db, options = {}) {
     }
   });
 
-  tx();
-
   if (inserted > 0) {
     console.log(`[db] Seeded ${inserted} map pin${inserted === 1 ? '' : 's'}`);
   }
@@ -103,7 +109,6 @@ function seedMapPins(db, options = {}) {
 module.exports = {
   seedMapPins,
   SAMPLE_PINS,
-  // Back-compat for older require sites during the transition.
   seedLocations: seedMapPins,
   SAMPLE_LOCATIONS: SAMPLE_PINS,
 };

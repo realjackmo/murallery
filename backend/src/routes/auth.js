@@ -7,7 +7,7 @@ const { googleOAuthEnabled } = require('../auth');
 function createAuthRouter() {
   const router = express.Router();
 
-  router.get('/status', (req, res) => {
+  router.get('/status', async (req, res, next) => {
     res.json({
       authenticated: Boolean(req.isAuthenticated && req.isAuthenticated()),
       user: req.user
