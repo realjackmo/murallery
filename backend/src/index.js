@@ -19,6 +19,7 @@ const { createWaitlistRouter, createUnsubscribeHandler } = require('./routes/wai
 const { createBlogRouter, createBlogSitemapHandler } = require('./routes/blog');
 const { createArtistsRouter } = require('./routes/artists');
 const { createPublicArtistsRouter } = require('./routes/publicArtists');
+const { createLocationsRouter } = require('./routes/locations');
 const { resolveUploadsDir } = require('./lib/uploads');
 
 const PORT = Number(process.env.PORT) || 3000;
@@ -46,11 +47,11 @@ app.use(
       useDefaults: true,
       directives: {
         "default-src": ["'self'"],
-        "script-src": ["'self'"],
-        "style-src": ["'self'", 'https://fonts.googleapis.com', "'unsafe-inline'"],
+        "script-src": ["'self'", 'https://unpkg.com'],
+        "style-src": ["'self'", 'https://fonts.googleapis.com', 'https://unpkg.com', "'unsafe-inline'"],
         "font-src": ["'self'", 'https://fonts.gstatic.com'],
         "img-src": ["'self'", 'data:', 'https:', 'http:'],
-        "connect-src": ["'self'"],
+        "connect-src": ["'self'", 'https://nominatim.openstreetmap.org'],
         "frame-ancestors": ["'none'"],
       },
     },
@@ -105,6 +106,7 @@ app.get('/unsubscribe', createUnsubscribeHandler(db));
 app.use('/api/blog', createBlogRouter(db));
 app.get('/sitemap-blog.xml', createBlogSitemapHandler(db));
 app.use('/api/artists', createArtistsRouter(db));
+app.use('/api/locations', createLocationsRouter(db));
 app.use('/artists', createPublicArtistsRouter(db));
 
 app.get('/login', (req, res) => {
@@ -129,6 +131,10 @@ app.get('/admin/blog', requireAdmin, (req, res) => {
 
 app.get('/admin/artists', requireAdmin, (req, res) => {
   res.sendFile(path.join(publicDir, 'admin-artists.html'));
+});
+
+app.get('/admin/map', requireAdmin, (req, res) => {
+  res.sendFile(path.join(publicDir, 'admin-map.html'));
 });
 
 app.get('/', (req, res) => {

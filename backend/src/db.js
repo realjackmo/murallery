@@ -7,6 +7,7 @@ const Database = require('better-sqlite3');
 const bcrypt = require('bcrypt');
 const { seedArtistsFromCsv } = require('./lib/seedArtists');
 const { seedBlogFromStatic } = require('./lib/seedBlog');
+const { seedLocations } = require('./lib/seedLocations');
 
 const BCRYPT_ROUNDS = 12;
 
@@ -124,11 +125,38 @@ function migrate(db) {
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
 
+    CREATE TABLE IF NOT EXISTS locations (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      slug TEXT NOT NULL UNIQUE,
+      description TEXT NOT NULL DEFAULT '',
+      address TEXT,
+      latitude REAL NOT NULL,
+      longitude REAL NOT NULL,
+      status TEXT NOT NULL DEFAULT 'draft'
+        CHECK (status IN ('published', 'draft')),
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS location_works (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      location_id INTEGER NOT NULL REFERENCES locations(id) ON DELETE CASCADE,
+      work_id INTEGER NOT NULL REFERENCES works(id) ON DELETE CASCADE,
+      note TEXT,
+      sort_order INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      UNIQUE (location_id, work_id)
+    );
+
     CREATE INDEX IF NOT EXISTS idx_waitlist_created ON waitlist_emails(created_at DESC);
     CREATE INDEX IF NOT EXISTS idx_blog_published ON blog_posts(published, published_at DESC);
     CREATE INDEX IF NOT EXISTS idx_artists_name ON artists(name COLLATE NOCASE);
     CREATE INDEX IF NOT EXISTS idx_works_artist ON works(artist_id);
     CREATE INDEX IF NOT EXISTS idx_work_photos_work ON work_photos(work_id, sort_order);
+    CREATE INDEX IF NOT EXISTS idx_locations_status ON locations(status, name COLLATE NOCASE);
+    CREATE INDEX IF NOT EXISTS idx_location_works_location ON location_works(location_id, sort_order);
+    CREATE INDEX IF NOT EXISTS idx_location_works_work ON location_works(work_id);
   `);
 
   // Additive columns for DBs created before sheet metadata / redesign fields.
@@ -225,6 +253,10 @@ function createDb(options = {}) {
   if (options.seedBlog !== false) {
     seedBlogFromStatic(db, options.seedBlogOptions || {});
   }
+  // Missing map locations → insert demo pins (no overwrite of existing slugs).
+  if (options.seedLocations !== false) {
+    seedLocations(db, options.seedLocationsOptions || {});
+  }
   return db;
 }
 
@@ -241,6 +273,7 @@ module.exports = {
   bootstrapAdmin,
   seedArtistsFromCsv,
   seedBlogFromStatic,
+  seedLocations,
   generateUnsubscribeToken,
   BCRYPT_ROUNDS,
 };

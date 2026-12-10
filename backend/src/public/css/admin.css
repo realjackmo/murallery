@@ -182,11 +182,18 @@ a:focus-visible {
   margin-bottom: 16px;
 }
 
-.field label {
+.field label,
+.field-label {
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
+}
+
+.meta {
+  color: var(--stone);
+  font-size: 12px;
+  line-height: 1.35;
 }
 
 .field input,
@@ -204,6 +211,10 @@ a:focus-visible {
   min-height: 180px;
   resize: vertical;
   line-height: 1.5;
+}
+
+.field textarea.short {
+  min-height: 96px;
 }
 
 .btn {
