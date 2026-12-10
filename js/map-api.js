@@ -1,0 +1,65 @@
+/**
+ * Public map locations API helpers for GitHub Pages (CORS → Render).
+ */
+(function (global) {
+  "use strict";
+
+  function apiBase() {
+    var override = typeof global.MURALLERY_API_BASE === "string" ? global.MURALLERY_API_BASE.trim() : "";
+    if (override) return override.replace(/\/$/, "");
+    var cfg = global.MuralleryConfig || {};
+    return String(cfg.API_BASE || "https://murallery-j0sv.onrender.com").replace(/\/$/, "");
+  }
+
+  function sleep(ms) {
+    return new Promise(function (resolve) {
+      setTimeout(resolve, ms);
+    });
+  }
+
+  async function fetchJson(path, options) {
+    var url = apiBase() + path;
+    var opts = Object.assign(
+      {
+        method: "GET",
+        headers: { Accept: "application/json" },
+        credentials: "omit",
+        cache: "no-store"
+      },
+      options || {}
+    );
+
+    var lastError;
+    for (var attempt = 0; attempt < 2; attempt += 1) {
+      try {
+        if (attempt > 0) await sleep(1200);
+        var res = await fetch(url, opts);
+        var data = await res.json().catch(function () {
+          return {};
+        });
+        if (!res.ok) {
+          var err = new Error((data && data.error) || "Request failed (" + res.status + ")");
+          err.status = res.status;
+          err.data = data;
+          throw err;
+        }
+        return data;
+      } catch (err) {
+        lastError = err;
+        if (err && err.status === 404) throw err;
+      }
+    }
+    throw lastError || new Error("Could not reach the map API.");
+  }
+
+  async function listPublishedLocations() {
+    var data = await fetchJson("/api/locations/public");
+    return Array.isArray(data.items) ? data.items : [];
+  }
+
+  global.MuralleryMapApi = {
+    apiBase: apiBase,
+    fetchJson: fetchJson,
+    listPublishedLocations: listPublishedLocations
+  };
+})(typeof window !== "undefined" ? window : globalThis);

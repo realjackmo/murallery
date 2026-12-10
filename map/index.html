@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Map · Murallery</title>
+  <meta name="description" content="Explore Murallery locations on an interactive OpenStreetMap — murals, street art, and the works pinned to each place.">
+  <meta name="theme-color" content="#FF8EC2">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="canonical" href="https://murallery.com/map/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Murallery">
+  <meta property="og:title" content="Map · Murallery">
+  <meta property="og:description" content="Explore Murallery locations on an interactive OpenStreetMap — murals, street art, and the works pinned to each place.">
+  <meta property="og:image" content="https://murallery.com/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:url" content="https://murallery.com/map/">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Map · Murallery">
+  <meta name="twitter:description" content="Explore Murallery locations on an interactive OpenStreetMap — murals, street art, and the works pinned to each place.">
+  <meta name="twitter:image" content="https://murallery.com/og.png">
+  <script src="/js/site-config.js"></script>
+  <script src="/js/gtm-boot.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Unbounded:wght@600;800&display=swap" rel="stylesheet">
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H"
+    crossorigin=""
+  >
+  <style>
+    :root{
+      --pink:#FF8EC2;
+      --ink:#16161A;
+      --concrete:#F5F2EC;
+      --stone:#5A5650;
+      --card:#202026;
+      --muted-light:#CFCAC1;
+    }
+    *,*::before,*::after{box-sizing:border-box}
+    body{
+      margin:0;
+      min-height:100svh;
+      font-family:Inter,system-ui,sans-serif;
+      color:var(--ink);
+      background:var(--pink);
+      -webkit-font-smoothing:antialiased;
+      text-rendering:optimizeLegibility;
+      display:flex;
+      flex-direction:column;
+    }
+    img,svg{display:block;max-width:100%}
+    a{color:inherit}
+    .wrap{
+      width:min(1200px,100%);
+      margin-inline:auto;
+      padding-inline:clamp(20px,5vw,56px);
+    }
+    .site-header{padding-block:20px}
+    .site-header .wrap{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:16px;
+      flex-wrap:wrap;
+    }
+    .brand{
+      display:inline-flex;
+      align-items:center;
+      gap:10px;
+      text-decoration:none;
+      color:var(--ink);
+    }
+    .brand svg{width:26px;height:auto;flex-shrink:0}
+    .brand span{
+      font-family:Unbounded,sans-serif;
+      font-weight:800;
+      font-size:20px;
+      letter-spacing:-0.03em;
+      line-height:1;
+    }
+    .header-nav{
+      display:flex;
+      align-items:center;
+      gap:clamp(12px,2.5vw,22px);
+      flex-wrap:wrap;
+    }
+    .header-nav a{
+      font-size:13px;
+      font-weight:600;
+      letter-spacing:.12em;
+      text-transform:uppercase;
+      color:var(--ink);
+      text-decoration:none;
+      white-space:nowrap;
+      border-bottom:2px solid transparent;
+      padding-bottom:2px;
+    }
+    .header-nav a[aria-current="page"],
+    .header-nav a:hover{border-bottom-color:var(--ink)}
+    .brand:focus-visible,
+    .header-nav a:focus-visible,
+    .site-footer a:focus-visible,
+    .map-panel__close:focus-visible,
+    .work-card:focus-visible{
+      outline:3px solid var(--ink);
+      outline-offset:3px;
+    }
+    .map-page{
+      flex:1;
+      display:flex;
+      flex-direction:column;
+      min-height:0;
+      padding-bottom:clamp(24px,4vw,40px);
+    }
+    .map-intro{
+      padding-block:8px 16px;
+    }
+    .map-intro h1{
+      margin:0 0 8px;
+      font-family:Unbounded,sans-serif;
+      font-weight:800;
+      font-size:clamp(28px,5vw,48px);
+      letter-spacing:-0.03em;
+      line-height:1.05;
+    }
+    .map-intro p{
+      margin:0;
+      max-width:52ch;
+      color:var(--ink);
+      font-size:15px;
+      line-height:1.5;
+    }
+    .map-shell{
+      position:relative;
+      flex:1;
+      min-height:min(70vh,720px);
+      margin-inline:clamp(12px,3vw,28px);
+      border:2px solid var(--ink);
+      background:var(--concrete);
+      overflow:hidden;
+    }
+    #public-map{
+      width:100%;
+      height:100%;
+      min-height:min(70vh,720px);
+      z-index:1;
+    }
+    .map-status-layer{
+      position:absolute;
+      inset:auto 16px 16px 16px;
+      z-index:5;
+      display:grid;
+      gap:8px;
+      pointer-events:none;
+    }
+    .map-status,
+    .map-error,
+    .map-empty{
+      margin:0;
+      padding:10px 14px;
+      background:rgba(245,242,236,.94);
+      border:1px solid var(--ink);
+      font-size:14px;
+      line-height:1.4;
+      max-width:42ch;
+    }
+    .map-error{border-color:#8b1e1e;color:#8b1e1e}
+    .map-panel{
+      position:absolute;
+      top:12px;
+      right:12px;
+      width:min(340px,calc(100% - 24px));
+      max-height:calc(100% - 24px);
+      overflow:auto;
+      z-index:450; /* below Leaflet popup pane (~600) so popups stay readable */
+      background:var(--concrete);
+      border:2px solid var(--ink);
+      padding:16px;
+      box-shadow:0 10px 30px rgba(22,22,26,.12);
+    }
+    .map-panel__head{
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:12px;
+      margin-bottom:10px;
+    }
+    .map-panel__head h2{
+      margin:0;
+      font-family:Unbounded,sans-serif;
+      font-size:20px;
+      line-height:1.15;
+      letter-spacing:-0.02em;
+    }
+    .map-panel__close{
+      border:0;
+      background:transparent;
+      font-size:24px;
+      line-height:1;
+      cursor:pointer;
+      color:var(--ink);
+      padding:0 2px;
+    }
+    .panel-address{
+      margin:0 0 8px;
+      color:var(--stone);
+      font-size:13px;
+    }
+    .panel-muted{
+      margin:8px 0 0;
+      color:var(--stone);
+      font-size:14px;
+    }
+    .map-panel p{margin:0 0 12px;font-size:14px;line-height:1.45}
+    .works-list{display:grid;gap:10px}
+    .work-card{
+      display:grid;
+      grid-template-columns:72px 1fr;
+      gap:10px;
+      text-decoration:none;
+      color:inherit;
+      padding:8px;
+      background:#fff;
+      border:1px solid rgba(22,22,26,.18);
+    }
+    .work-card--static{cursor:default}
+    .work-thumb,
+    .thumb-empty{
+      width:72px;
+      height:72px;
+      background:#e8e2d8;
+      overflow:hidden;
+    }
+    .work-thumb img{width:100%;height:100%;object-fit:cover}
+    .work-copy strong{font-size:14px}
+    .work-meta,
+    .work-note{
+      margin:4px 0 0;
+      color:var(--stone);
+      font-size:12px;
+      line-height:1.35;
+    }
+    .leaflet-container{font:inherit}
+    .leaflet-popup-content{
+      margin:10px 12px;
+      font-size:13px;
+      line-height:1.35;
+    }
+    .popup-address{margin-top:4px;color:#5A5650}
+    .popup-works{margin:8px 0;padding-left:16px}
+    .popup-open{
+      margin-top:6px;
+      border:1px solid #16161A;
+      background:#FF8EC2;
+      color:#16161A;
+      font:600 12px/1 Inter,system-ui,sans-serif;
+      letter-spacing:.06em;
+      text-transform:uppercase;
+      padding:6px 10px;
+      cursor:pointer;
+    }
+    .site-footer{
+      padding-block:20px 28px;
+      font-size:13px;
+    }
+    .site-footer .wrap{
+      display:flex;
+      flex-wrap:wrap;
+      justify-content:space-between;
+      gap:12px 20px;
+      align-items:center;
+    }
+    .site-footer a{text-decoration:none}
+    .site-footer a:hover{text-decoration:underline}
+    .site-footer__links{
+      display:flex;
+      flex-wrap:wrap;
+      align-items:center;
+      gap:8px 16px;
+    }
+    @media (max-width:720px){
+      .map-panel{
+        top:auto;
+        right:0;
+        left:0;
+        bottom:0;
+        width:100%;
+        max-height:45%;
+        border-left:0;
+        border-right:0;
+        border-bottom:0;
+      }
+      .map-shell{
+        margin-inline:0;
+        border-left:0;
+        border-right:0;
+      }
+    }
+    @media (max-width:480px){
+      .header-nav{gap:14px}
+      .header-nav a{font-size:12px;letter-spacing:.08em}
+    }
+  </style>
+</head>
+<body>
+  <!-- Google Tag Manager (noscript) -->
+  <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-M6NQDDNB" height="0" width="0" style="display:none;visibility:hidden" title="Google Tag Manager"></iframe></noscript>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="/">
+        <svg viewBox="0 0 100 114" aria-hidden="true">
+          <path d="M50 6C29 6 14 21 14 41c0 24 36 55 36 55s36-31 36-55C86 21 71 6 50 6Z" fill="#16161A"/>
+          <path d="M34 54V30l16 15 16-15v24" fill="none" stroke="#FF8EC2" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>murallery</span>
+      </a>
+      <nav class="header-nav" aria-label="Primary">
+        <a href="/blog/">Blog</a>
+        <a href="/map/" aria-current="page">Map</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="map-page">
+    <div class="wrap map-intro">
+      <h1>Map</h1>
+      <p>Published locations from the Murallery admin — open a pin for the place story and linked artworks.</p>
+    </div>
+    <div class="map-shell">
+      <div id="public-map" role="region" aria-label="Murallery locations map"></div>
+      <div class="map-status-layer">
+        <p id="map-status" class="map-status" role="status">Loading locations…</p>
+        <p id="map-error" class="map-error" role="alert" hidden></p>
+        <p id="map-empty" class="map-empty" hidden>No published locations yet. Check back soon.</p>
+      </div>
+      <aside id="map-panel" class="map-panel" hidden>
+        <div class="map-panel__head">
+          <h2 id="map-panel-title">Location</h2>
+          <button type="button" class="map-panel__close" id="map-panel-close" aria-label="Close details">×</button>
+        </div>
+        <div id="map-panel-body"></div>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div>© 2026 Murallery</div>
+      <div class="site-footer__links">
+        <a href="/privacy.html">Privacy</a>
+        <a href="mailto:psss@murellary.com">psss@murellary.com</a>
+        <span data-footer-social></span>
+      </div>
+    </div>
+  </footer>
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH"
+    crossorigin=""
+  ></script>
+  <script src="/js/site.js" defer></script>
+  <script src="/js/map-api.js" defer></script>
+  <script src="/js/map-page.js" defer></script>
+</body>
+</html>

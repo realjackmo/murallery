@@ -54,7 +54,16 @@ Boot-time seed reads `backend/seed/blog/<slug>/index.html` (not Pages). Undersco
 node scripts/build-blog-index.mjs --check  # verifies dynamic blog markers (no static card rebuild)
 ```
 
-Public headers show Blog only (brand/logo links home; no Home, Artists, or Login); Artists stay reachable via admin / direct URL.
+Public headers show **Blog** and **Map** (brand/logo links home; no Home, Artists, or Login); Artists stay reachable via admin / direct URL.
+
+### Map
+
+| Surface | URL | Source |
+| --- | --- | --- |
+| Public map | https://murallery.com/map/ | `GET /api/locations/public` → Leaflet markers (OpenStreetMap tiles) |
+| Admin | `{ADMIN_BASE}/admin/map` | CRUD locations, lat/lng + map pin, Nominatim search, attach works |
+
+Seed inserts a few sample locations only when their slugs are missing (never re-publishes drafts the admin unpublished). Override the API origin locally with `window.MURALLERY_API_BASE = "http://localhost:3000"`.
 
 ## Admin (static Pages placeholder)
 

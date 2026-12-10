@@ -30,7 +30,7 @@
   };
 
   /**
-   * Render backend origin for public blog + waitlist APIs.
+   * Render backend origin for public blog, map, and waitlist APIs.
    * Override locally with window.MURALLERY_API_BASE = "http://localhost:3000".
    */
   var API_BASE = "https://murallery-j0sv.onrender.com";

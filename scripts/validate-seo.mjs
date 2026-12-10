@@ -50,6 +50,12 @@ const pages = [
     dynamic: true
   },
   {
+    file: 'map/index.html',
+    title: /<title>Map · Murallery<\/title>/,
+    canonical: /rel="canonical" href="https:\/\/murallery\.com\/map\/"/,
+    jsonLdType: null
+  },
+  {
     file: 'privacy.html',
     title: /<title>Privacy &amp; cookies · Murallery<\/title>/,
     canonical: /rel="canonical" href="https:\/\/murallery\.com\/privacy\.html"/,
@@ -97,6 +103,7 @@ assert.match(sitemap, /xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.
 for (const loc of [
   'https://murallery.com/',
   'https://murallery.com/blog/',
+  'https://murallery.com/map/',
   'https://murallery.com/privacy.html'
 ]) {
   assert.ok(sitemap.includes(`<loc>${loc}</loc>`), `sitemap missing ${loc}`);
@@ -137,6 +144,22 @@ assert.match(robots, /Disallow:\s*\/admin\/?/);
 const blogIndex = read('blog/index.html');
 assert.match(blogIndex, /id="posts-list"/);
 assert.doesNotMatch(blogIndex, /class="post-card"/);
+assert.match(blogIndex, /href="\/map\/"/, 'blog nav should include Map');
+
+const mapIndex = read('map/index.html');
+assert.match(mapIndex, /id="public-map"/);
+assert.match(mapIndex, /leaflet@1\.9\.4/);
+assert.match(mapIndex, /integrity="sha384-/);
+assert.match(mapIndex, /OpenStreetMap/);
+assert.match(mapIndex, /map-api\.js/);
+assert.match(mapIndex, /map-page\.js/);
+assert.match(mapIndex, /href="\/blog\/"/, 'map nav should include Blog');
+const mapPageJs = read('js/map-page.js');
+assert.match(mapPageJs, /tile\.openstreetmap\.org/);
+assert.match(mapPageJs, /OpenStreetMap/);
+
+const home = read('index.html');
+assert.match(home, /href="\/map\/"/, 'home nav should include Map');
 
 const og = fs.readFileSync(path.join(root, 'og.png'));
 assert.equal(og[0], 0x89);
