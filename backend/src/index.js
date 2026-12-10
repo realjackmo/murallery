@@ -106,7 +106,9 @@ app.get('/unsubscribe', createUnsubscribeHandler(db));
 app.use('/api/blog', createBlogRouter(db));
 app.get('/sitemap-blog.xml', createBlogSitemapHandler(db));
 app.use('/api/artists', createArtistsRouter(db));
-app.use('/api/locations', createLocationsRouter(db));
+const locationsRouter = createLocationsRouter(db);
+app.use('/api/locations', locationsRouter);
+app.use('/api/map/pins', locationsRouter);
 app.use('/artists', createPublicArtistsRouter(db));
 
 app.get('/login', (req, res) => {

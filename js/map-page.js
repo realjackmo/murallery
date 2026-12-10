@@ -39,46 +39,35 @@
     if (emptyEl) emptyEl.hidden = true;
   }
 
-  function artworkCard(work) {
-    var img = work.image
-      ? '<img src="' + escapeHtml(work.image) + '" alt="" loading="lazy">'
+  function renderPanel(pin) {
+    var place = pin.place_name || [pin.city, pin.country].filter(Boolean).join(", ");
+    panelTitle.textContent = place || pin.title || "Artwork";
+    var address = pin.address
+      ? '<p class="panel-address">' + escapeHtml(pin.address) + "</p>"
+      : "";
+    var meta = [pin.artist_name, pin.city, pin.country].filter(Boolean).join(" · ");
+    var img = pin.image
+      ? '<img src="' + escapeHtml(pin.image) + '" alt="" loading="lazy">'
       : '<div class="thumb-empty" aria-hidden="true"></div>';
-    var meta = [work.artist_name, work.city, work.country].filter(Boolean).join(" · ");
-    var note = work.note ? '<p class="work-note">' + escapeHtml(work.note) + "</p>" : "";
-    var inner =
+    var note = pin.note ? '<p class="work-note">' + escapeHtml(pin.note) + "</p>" : "";
+    var body =
+      address +
+      '<div class="works-list"><div class="work-card work-card--static">' +
       '<div class="work-thumb">' +
       img +
       '</div><div class="work-copy"><strong>' +
-      escapeHtml(work.title || "Untitled") +
+      escapeHtml(pin.title || "Untitled") +
       "</strong>" +
       (meta ? '<p class="work-meta">' + escapeHtml(meta) + "</p>" : "") +
       note +
-      "</div>";
-    if (work.href) {
-      return (
-        '<a class="work-card" href="' +
-        escapeHtml(work.href) +
-        '" rel="noopener noreferrer" target="_blank">' +
-        inner +
-        "</a>"
-      );
+      "</div></div></div>";
+    if (pin.href) {
+      body +=
+        '<p class="panel-muted"><a href="' +
+        escapeHtml(pin.href) +
+        '" rel="noopener noreferrer" target="_blank">Open artwork page</a></p>';
     }
-    return '<div class="work-card work-card--static">' + inner + "</div>";
-  }
-
-  function renderPanel(location) {
-    panelTitle.textContent = location.name || "Location";
-    var desc = location.description
-      ? "<p>" + escapeHtml(location.description) + "</p>"
-      : "";
-    var address = location.address
-      ? '<p class="panel-address">' + escapeHtml(location.address) + "</p>"
-      : "";
-    var works = Array.isArray(location.artworks) ? location.artworks : [];
-    var worksHtml = works.length
-      ? '<div class="works-list">' + works.map(artworkCard).join("") + "</div>"
-      : '<p class="panel-muted">No artworks linked yet.</p>';
-    panelBody.innerHTML = address + desc + worksHtml;
+    panelBody.innerHTML = body;
     panelEl.hidden = false;
     panelEl.setAttribute("data-open", "true");
   }
@@ -87,7 +76,7 @@
     panelEl.hidden = true;
     panelEl.removeAttribute("data-open");
     panelBody.innerHTML = "";
-    panelTitle.textContent = "Location";
+    panelTitle.textContent = "Artwork";
   }
 
   panelClose.addEventListener("click", closePanel);
@@ -106,7 +95,7 @@
   setStatus("Loading locations…", false);
 
   api
-    .listPublishedLocations()
+    .listPublishedPins()
     .then(function (items) {
       setStatus("", false);
       if (!items.length) {
@@ -115,26 +104,21 @@
       }
 
       var bounds = [];
-      items.forEach(function (location) {
-        var lat = Number(location.latitude);
-        var lng = Number(location.longitude);
+      items.forEach(function (pin) {
+        var lat = Number(pin.display_latitude != null ? pin.display_latitude : pin.latitude);
+        var lng = Number(pin.display_longitude != null ? pin.display_longitude : pin.longitude);
         if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+
         var marker = L.marker([lat, lng]).addTo(map);
-        var popupWorks = (location.artworks || [])
-          .slice(0, 3)
-          .map(function (work) {
-            return "<li>" + escapeHtml(work.title || "Untitled") + "</li>";
-          })
-          .join("");
-        // Compact hover popup; click opens the side panel (avoids popup/panel overlap).
+        var place = pin.place_name || [pin.city, pin.country].filter(Boolean).join(", ");
         marker.bindPopup(
           "<strong>" +
-            escapeHtml(location.name) +
+            escapeHtml(pin.title || "Untitled") +
             "</strong>" +
-            (location.address
-              ? '<div class="popup-address">' + escapeHtml(location.address) + "</div>"
+            (pin.artist_name
+              ? '<div class="popup-address">' + escapeHtml(pin.artist_name) + "</div>"
               : "") +
-            (popupWorks ? "<ul class='popup-works'>" + popupWorks + "</ul>" : ""),
+            (place ? '<div class="popup-address">' + escapeHtml(place) + "</div>" : ""),
           { maxWidth: 240, closeButton: false, autoPan: false }
         );
         marker.on("mouseover", function () {
@@ -145,7 +129,7 @@
         });
         marker.on("click", function () {
           marker.closePopup();
-          renderPanel(location);
+          renderPanel(pin);
         });
         bounds.push([lat, lng]);
       });
@@ -156,7 +140,7 @@
         map.fitBounds(bounds, {
           paddingTopLeft: [48, 48],
           paddingBottomRight: [360, 48],
-          maxZoom: 12
+          maxZoom: 14
         });
       }
     })

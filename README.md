@@ -60,10 +60,10 @@ Public headers show **Blog** and **Map** (brand/logo links home; no Home, Artist
 
 | Surface | URL | Source |
 | --- | --- | --- |
-| Public map | https://murallery.com/map/ | `GET /api/locations/public` → Leaflet markers (OpenStreetMap tiles) |
-| Admin | `{ADMIN_BASE}/admin/map` | CRUD locations, lat/lng + map pin, Nominatim search, attach works |
+| Public map | https://murallery.com/map/ | `GET /api/map/pins/public` (alias `/api/locations/public`) → one Leaflet marker per artwork |
+| Admin | `{ADMIN_BASE}/admin/map` | Per-work pins: pick artwork, lat/lng + map click/drag, optional Nominatim |
 
-Seed inserts a few sample locations only when their slugs are missing (never re-publishes drafts the admin unpublished). Override the API origin locally with `window.MURALLERY_API_BASE = "http://localhost:3000"`.
+Each published pin is exactly one artwork. Overlapping coordinates get a small deterministic display offset so markers stay separate. Seed inserts sample pins only when that work has no pin yet (never re-publishes admin drafts). Override the API origin locally with `window.MURALLERY_API_BASE = "http://localhost:3000"`.
 
 ## Admin (static Pages placeholder)
 
