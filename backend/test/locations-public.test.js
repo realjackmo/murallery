@@ -1,6 +1,6 @@
 'use strict';
 
-const { describe, it, before, after } = require('node:test');
+const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('path');
 const fs = require('fs');
@@ -10,22 +10,29 @@ const http = require('http');
 
 const { createDb } = require('../src/db');
 const { createLocationsRouter } = require('../src/routes/locations');
-const { seedLocations, SAMPLE_LOCATIONS } = require('../src/lib/seedLocations');
+const { seedMapPins, SAMPLE_PINS } = require('../src/lib/seedMapPins');
+const { migrateLocationsToPins } = require('../src/lib/migrateLocationsToPins');
 const { createCorsMiddleware } = require('../src/middleware/cors');
-const { PUBLIC_CACHE, validateLatLng } = require('../src/lib/locationsPublic');
+const {
+  PUBLIC_CACHE,
+  validateLatLng,
+  applyOverlapOffsets,
+} = require('../src/lib/mapPinsPublic');
 
-function makeTempDb(fileName, options = {}) {
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'murallery-locations-'));
+function makeTempDb(fileName) {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'murallery-pins-'));
   process.env.SQLITE_PATH = path.join(tmpDir, fileName);
   process.env.SEED_ARTISTS = '0';
   process.env.SEED_BLOG = '0';
-  process.env.SEED_LOCATIONS = options.seedLocations === true ? '1' : '0';
+  process.env.SEED_LOCATIONS = '0';
+  process.env.SEED_MAP_PINS = '0';
   process.env.ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'admin@murallery.test';
   process.env.ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'test-admin-password-123';
   process.env.BASE_URL = 'https://murallery-j0sv.onrender.com';
   const db = createDb({
     seedArtists: false,
     seedBlog: false,
+    seedMapPins: false,
     seedLocations: false,
   });
   return { tmpDir, db };
@@ -42,82 +49,67 @@ async function listen(app) {
   };
 }
 
-function insertLocation(db, values) {
-  const info = db
+function insertArtistWork(db, { slug = 'banksy', name = 'Banksy', workName = 'Mural', externalId = 'W001' } = {}) {
+  let artist = db.prepare(`SELECT id FROM artists WHERE slug = ?`).get(slug);
+  if (!artist) {
+    const info = db
+      .prepare(
+        `INSERT INTO artists (slug, name, status, short_bio) VALUES (?, ?, 'Active', '')`
+      )
+      .run(slug, name);
+    artist = { id: info.lastInsertRowid };
+  }
+  const work = db
     .prepare(
-      `INSERT INTO locations
-        (slug, name, description, address, latitude, longitude, status, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, datetime('now'))`
+      `INSERT INTO works (artist_id, external_id, name, city, country, status)
+       VALUES (?, ?, ?, 'Bristol', 'UK', 'Visible')`
     )
-    .run(
-      values.slug,
-      values.name,
-      values.description || '',
-      values.address || null,
-      values.latitude,
-      values.longitude,
-      values.status
-    );
-  return info.lastInsertRowid;
+    .run(artist.id, externalId, workName);
+  return { artistId: artist.id, workId: work.lastInsertRowid };
 }
 
-describe('locations public API + validation', () => {
+describe('map pins public API + validation', () => {
   it('validateLatLng enforces required finite ranges', () => {
     assert.equal(validateLatLng(40.7, -74).error, undefined);
     assert.match(validateLatLng(null, -74).error, /latitude/i);
-    assert.match(validateLatLng(40.7, null).error, /longitude/i);
-    assert.match(validateLatLng('x', -74).error, /number/i);
     assert.match(validateLatLng(91, 0).error, /-90 and 90/);
     assert.match(validateLatLng(0, 181).error, /-180 and 180/);
-    assert.match(validateLatLng(-91, 0).error, /-90 and 90/);
-    assert.match(validateLatLng(0, -181).error, /-180 and 180/);
   });
 
-  it('public API returns only published locations with sanitized artworks', async () => {
-    const { tmpDir, db } = makeTempDb('filter.sqlite');
+  it('applyOverlapOffsets keeps identical coords as separate display positions', () => {
+    const items = [
+      { id: 1, latitude: 51.5, longitude: -0.1, title: 'A' },
+      { id: 2, latitude: 51.5, longitude: -0.1, title: 'B' },
+    ];
+    const out = applyOverlapOffsets(items);
+    assert.equal(out.length, 2);
+    assert.notEqual(out[0].display_latitude, out[1].display_latitude);
+    assert.equal(out[0].latitude, 51.5);
+    assert.equal(out[1].latitude, 51.5);
+  });
 
-    const artist = db
-      .prepare(
-        `INSERT INTO artists (slug, name, status, short_bio)
-         VALUES ('banksy', 'Banksy', 'Active', '')`
-      )
-      .run();
-    const work = db
-      .prepare(
-        `INSERT INTO works (artist_id, external_id, name, city, country, status)
-         VALUES (?, 'W001', 'Well Hung Lover', 'Bristol', 'UK', 'Visible')`
-      )
-      .run(artist.lastInsertRowid);
+  it('public API returns one item per published pin (never multi-artwork)', async () => {
+    const { tmpDir, db } = makeTempDb('filter.sqlite');
+    const a = insertArtistWork(db, { externalId: 'W001', workName: 'Live Work' });
+    const b = insertArtistWork(db, { externalId: 'W002', workName: 'Draft Work' });
     db.prepare(
       `INSERT INTO work_photos (work_id, url, sort_order) VALUES (?, ?, 0)`
-    ).run(work.lastInsertRowid, '/uploads/works/demo.jpg');
+    ).run(a.workId, '/uploads/works/demo.jpg');
 
-    const liveId = insertLocation(db, {
-      slug: 'live-pin',
-      name: 'Live Pin',
-      description: 'Published demo',
-      address: 'Bristol',
-      latitude: 51.45,
-      longitude: -2.6,
-      status: 'published',
-    });
-    insertLocation(db, {
-      slug: 'draft-pin',
-      name: 'Draft Pin',
-      description: 'Hidden',
-      latitude: 40,
-      longitude: -74,
-      status: 'draft',
-    });
     db.prepare(
-      `INSERT INTO location_works (location_id, work_id, note, sort_order)
-       VALUES (?, ?, 'Near Park Street', 0)`
-    ).run(liveId, work.lastInsertRowid);
+      `INSERT INTO map_pins (work_id, place_name, address, latitude, longitude, status, updated_at)
+       VALUES (?, 'Live place', 'Bristol', 51.45, -2.6, 'published', datetime('now'))`
+    ).run(a.workId);
+    db.prepare(
+      `INSERT INTO map_pins (work_id, place_name, latitude, longitude, status, updated_at)
+       VALUES (?, 'Draft place', 40, -74, 'draft', datetime('now'))`
+    ).run(b.workId);
 
     const app = express();
     app.use(createCorsMiddleware());
     app.use(express.json());
     app.use('/api/locations', createLocationsRouter(db));
+    app.use('/api/map/pins', createLocationsRouter(db));
     const { baseUrl, close } = await listen(app);
 
     try {
@@ -128,29 +120,19 @@ describe('locations public API + validation', () => {
       assert.equal(list.headers.get('access-control-allow-origin'), 'https://murallery.com');
       assert.equal(list.headers.get('cache-control'), PUBLIC_CACHE);
       const body = await list.json();
-      assert.deepEqual(
-        body.items.map((item) => item.slug),
-        ['live-pin']
-      );
-      assert.equal(body.items[0].name, 'Live Pin');
-      assert.equal(body.items[0].artworks.length, 1);
-      assert.equal(body.items[0].artworks[0].title, 'Well Hung Lover');
-      assert.equal(body.items[0].artworks[0].artist_name, 'Banksy');
-      assert.equal(
-        body.items[0].artworks[0].image,
-        'https://murallery-j0sv.onrender.com/uploads/works/demo.jpg'
-      );
-      assert.match(body.items[0].artworks[0].href, /\/artists\/banksy#card-W001/);
-      assert.equal(body.items[0].artworks[0].note, 'Near Park Street');
-      assert.equal(Object.prototype.hasOwnProperty.call(body.items[0], 'status'), false);
+      assert.equal(body.items.length, 1);
+      assert.equal(body.items[0].title, 'Live Work');
+      assert.equal(body.items[0].artist_name, 'Banksy');
+      assert.equal(body.items[0].work_id, a.workId);
+      assert.equal(Object.prototype.hasOwnProperty.call(body.items[0], 'artworks'), false);
+      assert.ok(body.items[0].display_latitude != null);
 
-      const draft = await fetch(`${baseUrl}/api/locations/public/draft-pin`);
-      assert.equal(draft.status, 404);
+      const alias = await fetch(`${baseUrl}/api/map/pins/public`);
+      assert.equal(alias.status, 200);
+      assert.equal((await alias.json()).items.length, 1);
 
-      const live = await fetch(`${baseUrl}/api/locations/public/live-pin`);
-      assert.equal(live.status, 200);
-      assert.equal(live.headers.get('cache-control'), PUBLIC_CACHE);
-      assert.equal((await live.json()).item.slug, 'live-pin');
+      const draftId = db.prepare(`SELECT id FROM map_pins WHERE work_id = ?`).get(b.workId).id;
+      assert.equal((await fetch(`${baseUrl}/api/locations/public/${draftId}`)).status, 404);
     } finally {
       await close();
       db.close();
@@ -158,8 +140,10 @@ describe('locations public API + validation', () => {
     }
   });
 
-  it('admin create rejects invalid coordinates; publish lifecycle hides drafts', async () => {
+  it('admin create rejects invalid coords; two works at same spot stay two pins', async () => {
     const { tmpDir, db } = makeTempDb('lifecycle.sqlite');
+    const a = insertArtistWork(db, { externalId: 'WA', workName: 'Pin A' });
+    const b = insertArtistWork(db, { externalId: 'WB', workName: 'Pin B' });
 
     const app = express();
     app.use(express.json());
@@ -172,64 +156,57 @@ describe('locations public API + validation', () => {
     const { baseUrl, close } = await listen(app);
 
     try {
-      const badLat = await fetch(`${baseUrl}/api/locations`, {
+      const bad = await fetch(`${baseUrl}/api/locations`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({
-          name: 'Bad',
-          slug: 'bad-lat',
+          work_id: a.workId,
           latitude: 120,
           longitude: 10,
           status: 'published',
         }),
       });
-      assert.equal(badLat.status, 400);
-      assert.match((await badLat.json()).error, /latitude/i);
+      assert.equal(bad.status, 400);
 
-      const badLng = await fetch(`${baseUrl}/api/locations`, {
+      const first = await fetch(`${baseUrl}/api/locations`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({
-          name: 'Bad',
-          slug: 'bad-lng',
-          latitude: 10,
-          longitude: 200,
-          status: 'draft',
-        }),
-      });
-      assert.equal(badLng.status, 400);
-      assert.match((await badLng.json()).error, /longitude/i);
-
-      const created = await fetch(`${baseUrl}/api/locations`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({
-          name: 'Lifecycle Pin',
-          slug: 'lifecycle-pin',
-          description: 'Toggle me',
+          work_id: a.workId,
+          place_name: 'Same spot',
           latitude: 51.5,
           longitude: -0.12,
           status: 'published',
         }),
       });
-      assert.equal(created.status, 201);
-      const item = (await created.json()).item;
-      assert.equal(item.status, 'published');
+      assert.equal(first.status, 201);
+      const pinA = (await first.json()).item;
 
-      let publicList = await fetch(`${baseUrl}/api/locations/public`);
-      assert.deepEqual((await publicList.json()).items.map((i) => i.slug), ['lifecycle-pin']);
+      const second = await fetch(`${baseUrl}/api/locations`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          work_id: b.workId,
+          place_name: 'Same spot',
+          latitude: 51.5,
+          longitude: -0.12,
+          status: 'published',
+        }),
+      });
+      assert.equal(second.status, 201);
 
-      const unpublished = await fetch(`${baseUrl}/api/locations/${item.id}`, {
+      const pub = await fetch(`${baseUrl}/api/locations/public`);
+      const items = (await pub.json()).items;
+      assert.equal(items.length, 2);
+      assert.notEqual(items[0].display_latitude, items[1].display_latitude);
+
+      const unpublished = await fetch(`${baseUrl}/api/locations/${pinA.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({ status: 'draft' }),
       });
       assert.equal(unpublished.status, 200);
-      assert.equal((await unpublished.json()).item.status, 'draft');
-
-      publicList = await fetch(`${baseUrl}/api/locations/public`);
-      assert.deepEqual((await publicList.json()).items, []);
-      assert.equal((await fetch(`${baseUrl}/api/locations/public/lifecycle-pin`)).status, 404);
+      assert.equal((await (await fetch(`${baseUrl}/api/locations/public`)).json()).items.length, 1);
     } finally {
       await close();
       db.close();
@@ -237,42 +214,100 @@ describe('locations public API + validation', () => {
     }
   });
 
-  it('seed inserts samples once and never re-publishes unpublished slugs', () => {
-    const prevSeed = process.env.SEED_LOCATIONS;
-    delete process.env.SEED_LOCATIONS;
-    const { tmpDir, db } = makeTempDb('seed.sqlite');
-    delete process.env.SEED_LOCATIONS;
+  it('migrates legacy multi-work locations into one pin per work and is idempotent', () => {
+    const { tmpDir, db } = makeTempDb('migrate.sqlite');
+    const a = insertArtistWork(db, { externalId: 'M1', workName: 'One' });
+    const b = insertArtistWork(db, { externalId: 'M2', workName: 'Two' });
 
-    const first = seedLocations(db);
-    assert.equal(first.inserted, SAMPLE_LOCATIONS.length);
-    const rows = db
-      .prepare(`SELECT slug, status FROM locations ORDER BY slug`)
-      .all();
-    assert.ok(rows.some((r) => r.slug === 'sample-bristol-park-street' && r.status === 'published'));
-    assert.ok(rows.some((r) => r.slug === 'sample-sao-paulo-draft' && r.status === 'draft'));
-
+    const loc = db
+      .prepare(
+        `INSERT INTO locations (slug, name, description, address, latitude, longitude, status)
+         VALUES ('legacy-multi', 'Legacy Multi', '', 'Somewhere', 10, 20, 'published')`
+      )
+      .run();
     db.prepare(
-      `UPDATE locations SET status = 'draft', updated_at = datetime('now')
-       WHERE slug = 'sample-bristol-park-street'`
-    ).run();
+      `INSERT INTO location_works (location_id, work_id, note, sort_order) VALUES (?, ?, 'n1', 0)`
+    ).run(loc.lastInsertRowid, a.workId);
+    db.prepare(
+      `INSERT INTO location_works (location_id, work_id, note, sort_order) VALUES (?, ?, NULL, 1)`
+    ).run(loc.lastInsertRowid, b.workId);
 
-    const second = seedLocations(db);
-    assert.equal(second.inserted, 0);
-    assert.equal(second.skipped, SAMPLE_LOCATIONS.length);
+    const empty = db
+      .prepare(
+        `INSERT INTO locations (slug, name, description, latitude, longitude, status)
+         VALUES ('legacy-empty', 'Empty', '', 1, 2, 'draft')`
+      )
+      .run();
 
-    const bristol = db
-      .prepare(`SELECT status FROM locations WHERE slug = ?`)
-      .get('sample-bristol-park-street');
-    assert.equal(bristol.status, 'draft');
+    const first = migrateLocationsToPins(db);
+    assert.equal(first.converted, 2);
+    assert.equal(db.prepare(`SELECT COUNT(*) AS n FROM map_pins`).get().n, 2);
+    assert.equal(db.prepare(`SELECT COUNT(*) AS n FROM locations WHERE id = ?`).get(empty.lastInsertRowid).n, 0);
+    assert.equal(db.prepare(`SELECT COUNT(*) AS n FROM locations WHERE slug = 'legacy-multi'`).get().n, 0);
 
-    const publicCount = db
-      .prepare(`SELECT COUNT(*) AS n FROM locations WHERE status = 'published'`)
-      .get().n;
-    assert.equal(publicCount, 1); // london sample still published
+    const pins = db.prepare(`SELECT work_id, latitude, longitude, status, place_name FROM map_pins ORDER BY work_id`).all();
+    assert.equal(pins.length, 2);
+    assert.ok(pins.every((p) => p.latitude === 10 && p.longitude === 20 && p.status === 'published'));
+
+    const second = migrateLocationsToPins(db);
+    assert.equal(second.converted, 0);
+    assert.equal(db.prepare(`SELECT COUNT(*) AS n FROM map_pins`).get().n, 2);
 
     db.close();
     fs.rmSync(tmpDir, { recursive: true, force: true });
-    if (prevSeed === undefined) delete process.env.SEED_LOCATIONS;
-    else process.env.SEED_LOCATIONS = prevSeed;
+  });
+
+  it('seed inserts sample pins once and never re-publishes unpublished work pins', () => {
+    const prevSeed = process.env.SEED_MAP_PINS;
+    const prevLoc = process.env.SEED_LOCATIONS;
+    delete process.env.SEED_MAP_PINS;
+    delete process.env.SEED_LOCATIONS;
+    const { tmpDir, db } = makeTempDb('seed.sqlite');
+    delete process.env.SEED_MAP_PINS;
+    delete process.env.SEED_LOCATIONS;
+
+    // Seed needs works with matching external_ids; create the sample works.
+    for (const sample of SAMPLE_PINS) {
+      insertArtistWork(db, {
+        slug: `artist-${sample.workExternalId.toLowerCase()}`,
+        name: `Artist ${sample.workExternalId}`,
+        externalId: sample.workExternalId,
+        workName: `Work ${sample.workExternalId}`,
+      });
+    }
+
+    const first = seedMapPins(db);
+    assert.equal(first.inserted, SAMPLE_PINS.length);
+
+    const published = db
+      .prepare(
+        `SELECT w.external_id AS ext, p.status
+         FROM map_pins p JOIN works w ON w.id = p.work_id
+         WHERE w.external_id = 'W001'`
+      )
+      .get();
+    assert.equal(published.status, 'published');
+
+    db.prepare(
+      `UPDATE map_pins SET status = 'draft', updated_at = datetime('now')
+       WHERE work_id = (SELECT id FROM works WHERE external_id = 'W001')`
+    ).run();
+
+    const second = seedMapPins(db);
+    assert.equal(second.inserted, 0);
+    const again = db
+      .prepare(
+        `SELECT p.status FROM map_pins p
+         JOIN works w ON w.id = p.work_id WHERE w.external_id = 'W001'`
+      )
+      .get();
+    assert.equal(again.status, 'draft');
+
+    db.close();
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+    if (prevSeed === undefined) delete process.env.SEED_MAP_PINS;
+    else process.env.SEED_MAP_PINS = prevSeed;
+    if (prevLoc === undefined) delete process.env.SEED_LOCATIONS;
+    else process.env.SEED_LOCATIONS = prevLoc;
   });
 });

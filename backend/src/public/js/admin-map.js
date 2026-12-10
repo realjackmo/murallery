@@ -9,8 +9,7 @@
   const mapModal = document.getElementById('map-modal');
   const mapForm = document.getElementById('map-form');
   const mapModalTitle = document.getElementById('map-modal-title');
-  const worksPicker = document.getElementById('map-works-picker');
-  const worksFilter = document.getElementById('map-works-filter');
+  const workSelect = document.getElementById('map-work');
   const geocodeInput = document.getElementById('map-geocode-q');
   const geocodeBtn = document.getElementById('map-geocode-btn');
   const latInput = document.getElementById('map-lat');
@@ -21,16 +20,6 @@
   let pickerMarker = null;
   let syncingCoords = false;
   let lastNominatimAt = 0;
-  let slugTouched = false;
-
-  function slugify(value) {
-    return String(value || '')
-      .trim()
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '')
-      .slice(0, 120);
-  }
 
   function escapeHtml(value) {
     return String(value)
@@ -80,9 +69,7 @@
       throw new Error('Unauthorized');
     }
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      throw new Error(data.error || 'Request failed');
-    }
+    if (!res.ok) throw new Error(data.error || 'Request failed');
     return data;
   }
 
@@ -113,39 +100,6 @@
     }
   }
 
-  function selectedWorkIds() {
-    return Array.from(worksPicker.querySelectorAll('input[type="checkbox"]:checked')).map((el) =>
-      Number(el.value)
-    );
-  }
-
-  function renderWorksPicker(selectedIds) {
-    const selected = new Set((selectedIds || []).map(Number));
-    const query = (worksFilter && worksFilter.value.trim().toLowerCase()) || '';
-    const filtered = workOptions.filter((item) => {
-      if (!query) return true;
-      return String(item.label || '').toLowerCase().includes(query);
-    });
-
-    if (!filtered.length) {
-      worksPicker.innerHTML = '<p class="meta">No artworks match.</p>';
-      return;
-    }
-
-    worksPicker.innerHTML = filtered
-      .map((item) => {
-        const place = [item.city, item.country].filter(Boolean).join(', ');
-        return `<label class="artwork-option" data-search="${escapeHtml(item.label)}">
-          <input type="checkbox" value="${item.id}" ${selected.has(item.id) ? 'checked' : ''}>
-          <span>
-            <strong>${escapeHtml(item.label)}</strong>
-            ${place ? `<div class="meta">${escapeHtml(place)}</div>` : ''}
-          </span>
-        </label>`;
-      })
-      .join('');
-  }
-
   function readCoords() {
     const lat = Number(latInput.value);
     const lng = Number(lngInput.value);
@@ -163,13 +117,10 @@
   function ensurePicker(lat, lng) {
     const center = [Number.isFinite(lat) ? lat : 51.505, Number.isFinite(lng) ? lng : -0.09];
     if (!pickerMap) {
-      pickerMap = L.map('admin-map-picker', {
-        scrollWheelZoom: false,
-      }).setView(center, 13);
+      pickerMap = L.map('admin-map-picker', { scrollWheelZoom: false }).setView(center, 13);
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19,
-        attribution:
-          '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
       }).addTo(pickerMap);
       pickerMarker = L.marker(center, { draggable: true }).addTo(pickerMap);
       pickerMarker.on('dragend', () => {
@@ -196,6 +147,48 @@
     pickerMap.panTo([coords.lat, coords.lng]);
   }
 
+  function fillWorkSelect(selectedWorkId, editingPinId) {
+    const options = workOptions.filter((item) => {
+      if (!item.has_pin) return true;
+      if (editingPinId && Number(item.pin_id) === Number(editingPinId)) return true;
+      if (selectedWorkId && Number(item.id) === Number(selectedWorkId)) return true;
+      return false;
+    });
+    workSelect.innerHTML = options
+      .map((item) => {
+        const pinned = item.has_pin && Number(item.pin_id) !== Number(editingPinId);
+        return `<option value="${item.id}" ${
+          Number(item.id) === Number(selectedWorkId) ? 'selected' : ''
+        }>${escapeHtml(item.label)}${pinned ? ' (has pin)' : ''}</option>`;
+      })
+      .join('');
+    if (!options.length) {
+      workSelect.innerHTML = '<option value="">No artworks available</option>';
+    }
+  }
+
+  function onWorkChange() {
+    const workId = Number(workSelect.value);
+    const work = workOptions.find((item) => item.id === workId);
+    if (!work) return;
+    if (!document.getElementById('map-place-name').value.trim()) {
+      document.getElementById('map-place-name').value = work.title || '';
+    }
+    if (!document.getElementById('map-address').value.trim() && work.address) {
+      document.getElementById('map-address').value = work.address;
+    }
+    if (
+      (latInput.value === '' || lngInput.value === '') &&
+      work.lat != null &&
+      work.lng != null &&
+      Number.isFinite(Number(work.lat)) &&
+      Number.isFinite(Number(work.lng))
+    ) {
+      setCoordInputs(work.lat, work.lng);
+      ensurePicker(Number(work.lat), Number(work.lng));
+    }
+  }
+
   async function loadWorkOptions() {
     const data = await api('/api/locations/works-options');
     workOptions = Array.isArray(data.items) ? data.items : [];
@@ -213,19 +206,21 @@
     mapEmpty.classList.add('hidden');
     for (const item of data.items) {
       const tr = document.createElement('tr');
-      const worksCount = Array.isArray(item.artworks) ? item.artworks.length : 0;
+      const place = item.place_name || [item.city, item.country].filter(Boolean).join(', ') || '—';
       tr.setAttribute(
         'data-search',
-        [item.name, item.slug, item.address, item.status].filter(Boolean).join(' ')
+        [item.title, item.artist_name, item.place_name, item.address, item.status, item.external_id]
+          .filter(Boolean)
+          .join(' ')
       );
       tr.innerHTML = `
         <td>
-          <strong>${escapeHtml(item.name)}</strong>
-          <div class="meta">${escapeHtml(item.slug)}</div>
+          <strong>${escapeHtml(item.title)}</strong>
+          <div class="meta">${escapeHtml(item.artist_name || '')}</div>
         </td>
+        <td>${escapeHtml(place)}</td>
         <td>${escapeHtml(String(item.latitude))}, ${escapeHtml(String(item.longitude))}</td>
         <td><span class="status-pill" data-status="${escapeHtml(item.status)}">${escapeHtml(item.status)}</span></td>
-        <td>${worksCount}</td>
         <td>${escapeHtml(formatDate(item.updated_at))}</td>
         <td class="actions">
           <button type="button" data-edit-location="${item.id}">Edit</button>
@@ -240,21 +235,35 @@
   }
 
   function openLocationEditor(item) {
-    slugTouched = Boolean(item && item.slug);
     document.getElementById('map-id').value = item ? item.id : '';
-    document.getElementById('map-name').value = item ? item.name : '';
-    document.getElementById('map-slug').value = item ? item.slug : '';
+    fillWorkSelect(item ? item.work_id : null, item ? item.id : null);
+    document.getElementById('map-place-name').value = item && item.place_name ? item.place_name : '';
     document.getElementById('map-address').value = item && item.address ? item.address : '';
-    document.getElementById('map-description').value = item ? item.description || '' : '';
+    document.getElementById('map-note').value = item && item.note ? item.note : '';
     document.getElementById('map-published').checked = item ? item.status === 'published' : false;
     geocodeInput.value = '';
-    worksFilter.value = '';
 
-    const lat = item ? Number(item.latitude) : 51.505;
-    const lng = item ? Number(item.longitude) : -0.09;
+    let lat = item ? Number(item.latitude) : NaN;
+    let lng = item ? Number(item.longitude) : NaN;
+    if (!item) {
+      const first = workOptions.find((w) => !w.has_pin) || workOptions[0];
+      if (first) {
+        workSelect.value = String(first.id);
+        if (first.lat != null && first.lng != null) {
+          lat = Number(first.lat);
+          lng = Number(first.lng);
+        }
+        if (first.address) document.getElementById('map-address').value = first.address;
+        document.getElementById('map-place-name').value = first.title || '';
+      }
+    }
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+      lat = 51.505;
+      lng = -0.09;
+    }
     setCoordInputs(lat, lng);
-    renderWorksPicker(item && Array.isArray(item.artworks) ? item.artworks.map((a) => a.id) : []);
-    mapModalTitle.textContent = item ? 'Edit location' : 'New location';
+    mapModalTitle.textContent = item ? 'Edit pin' : 'New pin';
+    workSelect.disabled = Boolean(item);
     openModal(mapModal);
     ensurePicker(lat, lng);
   }
@@ -267,9 +276,7 @@
     }
     const now = Date.now();
     const waitMs = Math.max(0, 1100 - (now - lastNominatimAt));
-    if (waitMs) {
-      await new Promise((resolve) => setTimeout(resolve, waitMs));
-    }
+    if (waitMs) await new Promise((resolve) => setTimeout(resolve, waitMs));
     lastNominatimAt = Date.now();
     geocodeBtn.disabled = true;
     try {
@@ -277,10 +284,7 @@
         'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=' +
         encodeURIComponent(q);
       const res = await fetch(url, {
-        headers: {
-          Accept: 'application/json',
-          'Accept-Language': 'en',
-        },
+        headers: { Accept: 'application/json', 'Accept-Language': 'en' },
       });
       if (!res.ok) throw new Error('Geocoding failed.');
       const results = await res.json();
@@ -289,13 +293,11 @@
         return;
       }
       const hit = results[0];
-      const lat = Number(hit.lat);
-      const lng = Number(hit.lon);
-      setCoordInputs(lat, lng);
+      setCoordInputs(Number(hit.lat), Number(hit.lon));
       if (!document.getElementById('map-address').value.trim() && hit.display_name) {
         document.getElementById('map-address').value = hit.display_name;
       }
-      ensurePicker(lat, lng);
+      ensurePicker(Number(hit.lat), Number(hit.lon));
       hideAlert(mapAlert);
     } catch (err) {
       showAlert(mapAlert, err.message || 'Geocoding failed.', 'error');
@@ -307,7 +309,7 @@
   document.getElementById('add-location-btn').addEventListener('click', () => openLocationEditor(null));
   mapListSearch.addEventListener('input', filterMapList);
   mapListSearch.addEventListener('search', filterMapList);
-  worksFilter.addEventListener('input', () => renderWorksPicker(selectedWorkIds()));
+  workSelect.addEventListener('change', onWorkChange);
   geocodeBtn.addEventListener('click', geocodeAddress);
   geocodeInput.addEventListener('keydown', (event) => {
     if (event.key === 'Enter') {
@@ -317,17 +319,6 @@
   });
   latInput.addEventListener('input', syncMarkerFromInputs);
   lngInput.addEventListener('input', syncMarkerFromInputs);
-
-  document.getElementById('map-name').addEventListener('input', (event) => {
-    const slugInput = document.getElementById('map-slug');
-    const id = document.getElementById('map-id').value;
-    if (!id && !slugTouched) {
-      slugInput.value = slugify(event.target.value);
-    }
-  });
-  document.getElementById('map-slug').addEventListener('input', () => {
-    slugTouched = true;
-  });
 
   mapModal.querySelectorAll('[data-close="map-modal"]').forEach((btn) => {
     btn.addEventListener('click', () => closeModal(mapModal));
@@ -340,16 +331,14 @@
     event.preventDefault();
     hideAlert(mapAlert);
     const id = document.getElementById('map-id').value;
-    const name = document.getElementById('map-name').value.trim();
     const payload = {
-      name,
-      slug: document.getElementById('map-slug').value.trim() || slugify(name),
-      description: document.getElementById('map-description').value,
+      work_id: Number(workSelect.value),
+      place_name: document.getElementById('map-place-name').value.trim() || null,
       address: document.getElementById('map-address').value.trim() || null,
+      note: document.getElementById('map-note').value.trim() || null,
       latitude: Number(latInput.value),
       longitude: Number(lngInput.value),
       status: document.getElementById('map-published').checked ? 'published' : 'draft',
-      artworks: selectedWorkIds(),
     };
     try {
       if (id) {
@@ -359,6 +348,7 @@
       }
       closeModal(mapModal);
       showAlert(mapAlert, 'Saved.', 'ok');
+      await loadWorkOptions();
       await loadLocations();
     } catch (err) {
       showAlert(mapAlert, err.message, 'error');
@@ -393,10 +383,11 @@
     }
 
     if (deleteId) {
-      if (!window.confirm('Delete this location?')) return;
+      if (!window.confirm('Delete this artwork pin?')) return;
       try {
         await api(`/api/locations/${deleteId}`, { method: 'DELETE' });
         showAlert(mapAlert, 'Deleted.', 'ok');
+        await loadWorkOptions();
         await loadLocations();
       } catch (err) {
         showAlert(mapAlert, err.message, 'error');
@@ -421,7 +412,7 @@
             body: '{}',
           });
         } catch (_err) {
-          // continue to login
+          // continue
         }
         window.location.href = '/login';
       });

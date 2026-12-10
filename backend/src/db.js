@@ -7,7 +7,8 @@ const Database = require('better-sqlite3');
 const bcrypt = require('bcrypt');
 const { seedArtistsFromCsv } = require('./lib/seedArtists');
 const { seedBlogFromStatic } = require('./lib/seedBlog');
-const { seedLocations } = require('./lib/seedLocations');
+const { seedMapPins } = require('./lib/seedMapPins');
+const { migrateLocationsToPins } = require('./lib/migrateLocationsToPins');
 
 const BCRYPT_ROUNDS = 12;
 
@@ -149,6 +150,21 @@ function migrate(db) {
       UNIQUE (location_id, work_id)
     );
 
+    -- One pin per artwork (replaces multi-work locations for the public map).
+    CREATE TABLE IF NOT EXISTS map_pins (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      work_id INTEGER NOT NULL UNIQUE REFERENCES works(id) ON DELETE CASCADE,
+      place_name TEXT,
+      address TEXT,
+      latitude REAL NOT NULL,
+      longitude REAL NOT NULL,
+      status TEXT NOT NULL DEFAULT 'draft'
+        CHECK (status IN ('published', 'draft')),
+      note TEXT,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
     CREATE INDEX IF NOT EXISTS idx_waitlist_created ON waitlist_emails(created_at DESC);
     CREATE INDEX IF NOT EXISTS idx_blog_published ON blog_posts(published, published_at DESC);
     CREATE INDEX IF NOT EXISTS idx_artists_name ON artists(name COLLATE NOCASE);
@@ -157,7 +173,11 @@ function migrate(db) {
     CREATE INDEX IF NOT EXISTS idx_locations_status ON locations(status, name COLLATE NOCASE);
     CREATE INDEX IF NOT EXISTS idx_location_works_location ON location_works(location_id, sort_order);
     CREATE INDEX IF NOT EXISTS idx_location_works_work ON location_works(work_id);
+    CREATE INDEX IF NOT EXISTS idx_map_pins_status ON map_pins(status);
   `);
+
+  // Existing DBs: convert multi-work locations → one pin per attached work.
+  migrateLocationsToPins(db);
 
   // Additive columns for DBs created before sheet metadata / redesign fields.
   ensureColumn(db, 'artists', 'external_id', 'TEXT');
@@ -253,9 +273,9 @@ function createDb(options = {}) {
   if (options.seedBlog !== false) {
     seedBlogFromStatic(db, options.seedBlogOptions || {});
   }
-  // Missing map locations → insert demo pins (no overwrite of existing slugs).
-  if (options.seedLocations !== false) {
-    seedLocations(db, options.seedLocationsOptions || {});
+  // Missing map pins → insert one demo pin per sample work (no overwrite).
+  if (options.seedMapPins !== false && options.seedLocations !== false) {
+    seedMapPins(db, options.seedMapPinsOptions || options.seedLocationsOptions || {});
   }
   return db;
 }
@@ -273,7 +293,9 @@ module.exports = {
   bootstrapAdmin,
   seedArtistsFromCsv,
   seedBlogFromStatic,
-  seedLocations,
+  seedMapPins,
+  seedLocations: seedMapPins,
+  migrateLocationsToPins,
   generateUnsubscribeToken,
   BCRYPT_ROUNDS,
 };

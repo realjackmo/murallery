@@ -1,5 +1,6 @@
 /**
- * Public map locations API helpers for GitHub Pages (CORS → Render).
+ * Public map pins API helpers for GitHub Pages (CORS → Render).
+ * One item = one artwork pin.
  */
 (function (global) {
   "use strict";
@@ -52,14 +53,20 @@
     throw lastError || new Error("Could not reach the map API.");
   }
 
-  async function listPublishedLocations() {
-    var data = await fetchJson("/api/locations/public");
+  async function listPublishedPins() {
+    var data = await fetchJson("/api/map/pins/public");
     return Array.isArray(data.items) ? data.items : [];
+  }
+
+  // Back-compat alias used by older map-page builds.
+  async function listPublishedLocations() {
+    return listPublishedPins();
   }
 
   global.MuralleryMapApi = {
     apiBase: apiBase,
     fetchJson: fetchJson,
+    listPublishedPins: listPublishedPins,
     listPublishedLocations: listPublishedLocations
   };
 })(typeof window !== "undefined" ? window : globalThis);

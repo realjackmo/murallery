@@ -46,51 +46,7 @@
       color: var(--stone);
       line-height: 1.4;
     }
-    .nominatim-hint a {
-      text-decoration: underline;
-    }
-    .artwork-picker {
-      max-height: 220px;
-      overflow: auto;
-      border: 1px solid var(--ink);
-      background: #fff;
-      padding: 8px 10px;
-      margin-top: 8px;
-    }
-    .artwork-picker .artwork-option {
-      display: grid;
-      grid-template-columns: 18px 1fr;
-      gap: 10px;
-      align-items: start;
-      padding: 8px 2px;
-      font-size: 14px;
-      font-weight: 500;
-      letter-spacing: normal;
-      text-transform: none;
-      line-height: 1.35;
-      cursor: pointer;
-      margin: 0;
-    }
-    .artwork-picker .artwork-option + .artwork-option {
-      border-top: 1px solid rgba(22, 22, 26, 0.08);
-    }
-    .artwork-picker .artwork-option input {
-      width: 16px;
-      height: 16px;
-      margin: 2px 0 0;
-      accent-color: var(--ink);
-    }
-    .artwork-picker .artwork-option strong {
-      font-weight: 600;
-      text-transform: none;
-      letter-spacing: normal;
-    }
-    .artwork-picker .meta {
-      color: var(--stone);
-      font-size: 12px;
-      text-transform: none;
-      letter-spacing: normal;
-    }
+    .nominatim-hint a { text-decoration: underline; }
     .status-pill {
       display: inline-block;
       padding: 2px 8px;
@@ -100,12 +56,8 @@
       letter-spacing: 0.04em;
       text-transform: uppercase;
     }
-    .status-pill[data-status="published"] {
-      background: #dff5e2;
-    }
-    .status-pill[data-status="draft"] {
-      background: #f3efe6;
-    }
+    .status-pill[data-status="published"] { background: #dff5e2; }
+    .status-pill[data-status="draft"] { background: #f3efe6; }
   </style>
 </head>
 <body data-page="map">
@@ -140,33 +92,33 @@
       <section class="panel" id="panel-map">
         <div class="panel-head">
           <div>
-            <h2>Locations</h2>
+            <h2>Artwork pins</h2>
           </div>
           <div class="toolbar">
-            <button class="btn" type="button" id="add-location-btn">New location</button>
+            <button class="btn" type="button" id="add-location-btn">New pin</button>
           </div>
         </div>
         <div id="map-alert" class="alert hidden" role="status"></div>
         <div class="admin-list-search">
-          <label class="sr-only" for="map-list-search">Search locations</label>
-          <input id="map-list-search" type="search" placeholder="Search locations" autocomplete="off" spellcheck="false">
+          <label class="sr-only" for="map-list-search">Search pins</label>
+          <input id="map-list-search" type="search" placeholder="Search pins" autocomplete="off" spellcheck="false">
         </div>
         <div class="table-wrap">
           <table class="data" id="map-table">
             <thead>
               <tr>
-                <th>Name</th>
+                <th>Artwork</th>
+                <th>Place</th>
                 <th>Coords</th>
                 <th>Status</th>
-                <th>Works</th>
                 <th>Updated</th>
                 <th><span class="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody id="map-body"></tbody>
           </table>
-          <div id="map-empty" class="empty hidden">No locations yet.</div>
-          <div id="map-search-empty" class="empty hidden">No locations match that search.</div>
+          <div id="map-empty" class="empty hidden">No artwork pins yet.</div>
+          <div id="map-search-empty" class="empty hidden">No pins match that search.</div>
         </div>
       </section>
     </div>
@@ -174,18 +126,18 @@
 
   <div id="map-modal" class="modal-backdrop hidden" hidden>
     <div class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="map-modal-title">
-      <h3 id="map-modal-title">New location</h3>
-      <p class="modal-lead">Set a name, coordinates (type them or drag the pin), and attach existing artworks.</p>
+      <h3 id="map-modal-title">New pin</h3>
+      <p class="modal-lead">Each pin is exactly one artwork. Set coordinates manually, click the map, or search Nominatim.</p>
       <form id="map-form">
         <input type="hidden" id="map-id" value="">
         <div class="field">
-          <label for="map-name">Name</label>
-          <input id="map-name" type="text" required maxlength="200">
+          <label for="map-work">Artwork</label>
+          <select id="map-work" required></select>
         </div>
         <div class="grid-2">
           <div class="field">
-            <label for="map-slug">Slug</label>
-            <input id="map-slug" type="text" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" placeholder="my-location-slug">
+            <label for="map-place-name">Place name</label>
+            <input id="map-place-name" type="text" maxlength="200" placeholder="Optional label for the pin">
           </div>
           <div class="field">
             <label for="map-address">Address</label>
@@ -193,8 +145,8 @@
           </div>
         </div>
         <div class="field">
-          <label for="map-description">Description</label>
-          <textarea id="map-description" class="short" rows="3" maxlength="4000"></textarea>
+          <label for="map-note">Note</label>
+          <textarea id="map-note" class="short" rows="2" maxlength="500"></textarea>
         </div>
         <div class="field">
           <span class="field-label">Find address (Nominatim)</span>
@@ -208,7 +160,7 @@
           <p class="nominatim-hint">
             Optional geocoding via
             <a href="https://nominatim.openstreetmap.org/" rel="noopener noreferrer" target="_blank">OpenStreetMap Nominatim</a>
-            (rate-limited; one request per second). Map data © OpenStreetMap contributors.
+            (rate-limited). Map data © OpenStreetMap contributors.
           </p>
         </div>
         <div class="grid-2">
@@ -225,11 +177,6 @@
           <span class="field-label">Map pin</span>
           <div id="admin-map-picker" class="map-picker" role="application" aria-label="Drag marker to set coordinates"></div>
           <p class="nominatim-hint">Click the map or drag the marker. Tiles © OpenStreetMap contributors.</p>
-        </div>
-        <div class="field">
-          <label for="map-works-filter">Artworks</label>
-          <input id="map-works-filter" type="search" placeholder="Filter artworks" autocomplete="off">
-          <div id="map-works-picker" class="artwork-picker" role="group" aria-label="Attach artworks"></div>
         </div>
         <label class="check-row">
           <input id="map-published" type="checkbox">
