@@ -19,7 +19,7 @@ const {
   applyOverlapOffsets,
 } = require('../src/lib/mapPinsPublic');
 
-function makeTempDb(fileName) {
+async function makeTempDb(fileName) {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'murallery-pins-'));
   process.env.SQLITE_PATH = path.join(tmpDir, fileName);
   process.env.SEED_ARTISTS = '0';
@@ -29,7 +29,7 @@ function makeTempDb(fileName) {
   process.env.ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'admin@murallery.test';
   process.env.ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'test-admin-password-123';
   process.env.BASE_URL = 'https://murallery-j0sv.onrender.com';
-  const db = createDb({
+  const db = await createDb({
     seedArtists: false,
     seedBlog: false,
     seedMapPins: false,
@@ -49,17 +49,17 @@ async function listen(app) {
   };
 }
 
-function insertArtistWork(db, { slug = 'banksy', name = 'Banksy', workName = 'Mural', externalId = 'W001' } = {}) {
-  let artist = db.prepare(`SELECT id FROM artists WHERE slug = ?`).get(slug);
+async function insertArtistWork(db, { slug = 'banksy', name = 'Banksy', workName = 'Mural', externalId = 'W001' } = {}) {
+  let artist = await db.prepare(`SELECT id FROM artists WHERE slug = ?`).get(slug);
   if (!artist) {
-    const info = db
+    const info = await db
       .prepare(
         `INSERT INTO artists (slug, name, status, short_bio) VALUES (?, ?, 'Active', '')`
       )
       .run(slug, name);
     artist = { id: info.lastInsertRowid };
   }
-  const work = db
+  const work = await db
     .prepare(
       `INSERT INTO works (artist_id, external_id, name, city, country, status)
        VALUES (?, ?, ?, 'Bristol', 'UK', 'Visible')`
@@ -89,18 +89,18 @@ describe('map pins public API + validation', () => {
   });
 
   it('public API returns one item per published pin (never multi-artwork)', async () => {
-    const { tmpDir, db } = makeTempDb('filter.sqlite');
-    const a = insertArtistWork(db, { externalId: 'W001', workName: 'Live Work' });
-    const b = insertArtistWork(db, { externalId: 'W002', workName: 'Draft Work' });
-    db.prepare(
+    const { tmpDir, db } = await makeTempDb('filter.sqlite');
+    const a = await insertArtistWork(db, { externalId: 'W001', workName: 'Live Work' });
+    const b = await insertArtistWork(db, { externalId: 'W002', workName: 'Draft Work' });
+    await db.prepare(
       `INSERT INTO work_photos (work_id, url, sort_order) VALUES (?, ?, 0)`
     ).run(a.workId, '/uploads/works/demo.jpg');
 
-    db.prepare(
+    await db.prepare(
       `INSERT INTO map_pins (work_id, place_name, address, latitude, longitude, status, updated_at)
        VALUES (?, 'Live place', 'Bristol', 51.45, -2.6, 'published', datetime('now'))`
     ).run(a.workId);
-    db.prepare(
+    await db.prepare(
       `INSERT INTO map_pins (work_id, place_name, latitude, longitude, status, updated_at)
        VALUES (?, 'Draft place', 40, -74, 'draft', datetime('now'))`
     ).run(b.workId);
@@ -131,19 +131,19 @@ describe('map pins public API + validation', () => {
       assert.equal(alias.status, 200);
       assert.equal((await alias.json()).items.length, 1);
 
-      const draftId = db.prepare(`SELECT id FROM map_pins WHERE work_id = ?`).get(b.workId).id;
+      const draftId = (await db.prepare(`SELECT id FROM map_pins WHERE work_id = ?`).get(b.workId)).id;
       assert.equal((await fetch(`${baseUrl}/api/locations/public/${draftId}`)).status, 404);
     } finally {
       await close();
-      db.close();
+      await db.close();
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
   });
 
   it('admin create rejects invalid coords; two works at same spot stay two pins', async () => {
-    const { tmpDir, db } = makeTempDb('lifecycle.sqlite');
-    const a = insertArtistWork(db, { externalId: 'WA', workName: 'Pin A' });
-    const b = insertArtistWork(db, { externalId: 'WB', workName: 'Pin B' });
+    const { tmpDir, db } = await makeTempDb('lifecycle.sqlite');
+    const a = await insertArtistWork(db, { externalId: 'WA', workName: 'Pin A' });
+    const b = await insertArtistWork(db, { externalId: 'WB', workName: 'Pin B' });
 
     const app = express();
     app.use(express.json());
@@ -209,66 +209,66 @@ describe('map pins public API + validation', () => {
       assert.equal((await (await fetch(`${baseUrl}/api/locations/public`)).json()).items.length, 1);
     } finally {
       await close();
-      db.close();
+      await db.close();
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
   });
 
-  it('migrates legacy multi-work locations into one pin per work and is idempotent', () => {
-    const { tmpDir, db } = makeTempDb('migrate.sqlite');
-    const a = insertArtistWork(db, { externalId: 'M1', workName: 'One' });
-    const b = insertArtistWork(db, { externalId: 'M2', workName: 'Two' });
+  it('migrates legacy multi-work locations into one pin per work and is idempotent', async () => {
+    const { tmpDir, db } = await makeTempDb('migrate.sqlite');
+    const a = await insertArtistWork(db, { externalId: 'M1', workName: 'One' });
+    const b = await insertArtistWork(db, { externalId: 'M2', workName: 'Two' });
 
-    const loc = db
+    const loc = await db
       .prepare(
         `INSERT INTO locations (slug, name, description, address, latitude, longitude, status)
          VALUES ('legacy-multi', 'Legacy Multi', '', 'Somewhere', 10, 20, 'published')`
       )
       .run();
-    db.prepare(
+    await db.prepare(
       `INSERT INTO location_works (location_id, work_id, note, sort_order) VALUES (?, ?, 'n1', 0)`
     ).run(loc.lastInsertRowid, a.workId);
-    db.prepare(
+    await db.prepare(
       `INSERT INTO location_works (location_id, work_id, note, sort_order) VALUES (?, ?, NULL, 1)`
     ).run(loc.lastInsertRowid, b.workId);
 
-    const empty = db
+    const empty = await db
       .prepare(
         `INSERT INTO locations (slug, name, description, latitude, longitude, status)
          VALUES ('legacy-empty', 'Empty', '', 1, 2, 'draft')`
       )
       .run();
 
-    const first = migrateLocationsToPins(db);
+    const first = await migrateLocationsToPins(db);
     assert.equal(first.converted, 2);
-    assert.equal(db.prepare(`SELECT COUNT(*) AS n FROM map_pins`).get().n, 2);
-    assert.equal(db.prepare(`SELECT COUNT(*) AS n FROM locations WHERE id = ?`).get(empty.lastInsertRowid).n, 0);
-    assert.equal(db.prepare(`SELECT COUNT(*) AS n FROM locations WHERE slug = 'legacy-multi'`).get().n, 0);
+    assert.equal((await db.prepare(`SELECT COUNT(*) AS n FROM map_pins`).get()).n, 2);
+    assert.equal((await db.prepare(`SELECT COUNT(*) AS n FROM locations WHERE id = ?`).get(empty.lastInsertRowid)).n, 0);
+    assert.equal((await db.prepare(`SELECT COUNT(*) AS n FROM locations WHERE slug = 'legacy-multi'`).get()).n, 0);
 
-    const pins = db.prepare(`SELECT work_id, latitude, longitude, status, place_name FROM map_pins ORDER BY work_id`).all();
+    const pins = await db.prepare(`SELECT work_id, latitude, longitude, status, place_name FROM map_pins ORDER BY work_id`).all();
     assert.equal(pins.length, 2);
     assert.ok(pins.every((p) => p.latitude === 10 && p.longitude === 20 && p.status === 'published'));
 
-    const second = migrateLocationsToPins(db);
+    const second = await migrateLocationsToPins(db);
     assert.equal(second.converted, 0);
-    assert.equal(db.prepare(`SELECT COUNT(*) AS n FROM map_pins`).get().n, 2);
+    assert.equal((await db.prepare(`SELECT COUNT(*) AS n FROM map_pins`).get()).n, 2);
 
-    db.close();
+    await db.close();
     fs.rmSync(tmpDir, { recursive: true, force: true });
   });
 
-  it('seed inserts sample pins once and never re-publishes unpublished work pins', () => {
+  it('seed inserts sample pins once and never re-publishes unpublished work pins', async () => {
     const prevSeed = process.env.SEED_MAP_PINS;
     const prevLoc = process.env.SEED_LOCATIONS;
     delete process.env.SEED_MAP_PINS;
     delete process.env.SEED_LOCATIONS;
-    const { tmpDir, db } = makeTempDb('seed.sqlite');
+    const { tmpDir, db } = await makeTempDb('seed.sqlite');
     delete process.env.SEED_MAP_PINS;
     delete process.env.SEED_LOCATIONS;
 
     // Seed needs works with matching external_ids; create the sample works.
     for (const sample of SAMPLE_PINS) {
-      insertArtistWork(db, {
+      await insertArtistWork(db, {
         slug: `artist-${sample.workExternalId.toLowerCase()}`,
         name: `Artist ${sample.workExternalId}`,
         externalId: sample.workExternalId,
@@ -276,10 +276,10 @@ describe('map pins public API + validation', () => {
       });
     }
 
-    const first = seedMapPins(db);
+    const first = await seedMapPins(db);
     assert.equal(first.inserted, SAMPLE_PINS.length);
 
-    const published = db
+    const published = await db
       .prepare(
         `SELECT w.external_id AS ext, p.status
          FROM map_pins p JOIN works w ON w.id = p.work_id
@@ -288,14 +288,14 @@ describe('map pins public API + validation', () => {
       .get();
     assert.equal(published.status, 'published');
 
-    db.prepare(
+    await db.prepare(
       `UPDATE map_pins SET status = 'draft', updated_at = datetime('now')
        WHERE work_id = (SELECT id FROM works WHERE external_id = 'W001')`
     ).run();
 
-    const second = seedMapPins(db);
+    const second = await seedMapPins(db);
     assert.equal(second.inserted, 0);
-    const again = db
+    const again = await db
       .prepare(
         `SELECT p.status FROM map_pins p
          JOIN works w ON w.id = p.work_id WHERE w.external_id = 'W001'`
@@ -303,7 +303,7 @@ describe('map pins public API + validation', () => {
       .get();
     assert.equal(again.status, 'draft');
 
-    db.close();
+    await db.close();
     fs.rmSync(tmpDir, { recursive: true, force: true });
     if (prevSeed === undefined) delete process.env.SEED_MAP_PINS;
     else process.env.SEED_MAP_PINS = prevSeed;

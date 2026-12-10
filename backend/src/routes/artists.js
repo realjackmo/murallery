@@ -43,34 +43,39 @@ function photoSelect() {
           FROM work_photos`;
 }
 
-function getArtistOr404(db, id) {
-  return db.prepare(`${artistSelect()} WHERE id = ?`).get(Number(id));
+async function getArtistOr404(db, id) {
+  return await db.prepare(`${artistSelect()} WHERE id = ?`).get(Number(id));
 }
 
-function listPhotosForWork(db, workId) {
-  return db
-    .prepare(`${photoSelect()} WHERE work_id = ? ORDER BY sort_order ASC, id ASC`)
+async function listPhotosForWork(db, workId) {
+  return await db
+      .prepare(`${photoSelect()} WHERE work_id = ? ORDER BY sort_order ASC, id ASC`)
     .all(Number(workId));
 }
 
-function listWorksForArtist(db, artistId) {
-  const works = db
+async function listWorksForArtist(db, artistId) {
+  const works = await db
     .prepare(
       `${workSelect()} WHERE artist_id = ? ORDER BY country COLLATE NOCASE ASC, city COLLATE NOCASE ASC, year COLLATE NOCASE ASC, id ASC`
     )
     .all(Number(artistId));
-  return works.map((work) => ({
-    ...work,
-    photos: listPhotosForWork(db, work.id).map((p) => ({
-      id: p.id,
-      url: p.url,
-      credit: p.credit,
-      source_url: p.source_url,
-      source_name: p.source_name,
-      alt: p.alt,
-      sort_order: p.sort_order,
-    })),
-  }));
+  const out = [];
+  for (const work of works) {
+    const photos = await listPhotosForWork(db, work.id);
+    out.push({
+      ...work,
+      photos: photos.map((p) => ({
+        id: p.id,
+        url: p.url,
+        credit: p.credit,
+        source_url: p.source_url,
+        source_name: p.source_name,
+        alt: p.alt,
+        sort_order: p.sort_order,
+      })),
+    });
+  }
+  return out;
 }
 
 function publicArtistFields(artist) {
@@ -270,15 +275,15 @@ function createArtistsRouter(db) {
     },
   });
 
-  function getWorkOr404(artistId, workId) {
-    return db
+  async function getWorkOr404(artistId, workId) {
+    return await db
       .prepare(`${workSelect()} WHERE id = ? AND artist_id = ?`)
       .get(Number(workId), Number(artistId));
   }
 
   // --- CSV exports (admin) — same headers as seed files ---
-  router.get('/export/artists.csv', requireAdmin, (_req, res) => {
-    const rows = db
+  router.get('/export/artists.csv', requireAdmin, async (_req, res, next) => {
+    const rows =  await db
       .prepare(
         `SELECT external_id, name, slug, picture_url, picture_credit, picture_source_url,
                 origin, based_in, origin_country, based_countries, status, instagram, website,
@@ -321,8 +326,8 @@ function createArtistsRouter(db) {
     res.send(toCsv(headers, out));
   });
 
-  router.get('/export/works.csv', requireAdmin, (_req, res) => {
-    const rows = db
+  router.get('/export/works.csv', requireAdmin, async (_req, res, next) => {
+    const rows =  await db
       .prepare(
         `SELECT w.external_id, a.external_id AS artist_external_id, a.name AS artist_name,
                 w.name, w.year, w.type, w.country, w.city, w.address, w.lat, w.lng,
@@ -359,8 +364,8 @@ function createArtistsRouter(db) {
     res.send(toCsv(headers, out));
   });
 
-  router.get('/export/work_photos.csv', requireAdmin, (_req, res) => {
-    const rows = db
+  router.get('/export/work_photos.csv', requireAdmin, async (_req, res, next) => {
+    const rows =  await db
       .prepare(
         `SELECT w.external_id AS work_ref, wp.sort_order, wp.url, wp.credit,
                 wp.source_url, wp.source_name, wp.alt, w.name AS work_name
@@ -386,7 +391,7 @@ function createArtistsRouter(db) {
 
   // Public list
   router.get('/public', (_req, res) => {
-    const rows = db
+    const rows =  await db
       .prepare(
         `SELECT id, slug, name, picture_url, picture_credit, picture_source_url,
                 origin, based_in, origin_country, based_countries, status, short_bio,
@@ -400,8 +405,8 @@ function createArtistsRouter(db) {
   });
 
   // Public detail by slug
-  router.get('/public/:slug', (req, res) => {
-    const artist = db
+  router.get('/public/:slug', async (req, res, next) => {
+    const artist =  await db
       .prepare(
         `SELECT id, slug, name, picture_url, picture_credit, picture_source_url,
                 origin, based_in, origin_country, based_countries, status, short_bio,
@@ -410,7 +415,7 @@ function createArtistsRouter(db) {
       )
       .get(String(req.params.slug || '').toLowerCase());
     if (!artist) return res.status(404).json({ error: 'Not found.' });
-    const works = listWorksForArtist(db, artist.id).map((w) => {
+    const works = (await listWorksForArtist(db, artist.id)).map((w) => {
       const { note, ...rest } = w;
       return rest;
     });
@@ -418,8 +423,8 @@ function createArtistsRouter(db) {
   });
 
   // Admin list
-  router.get('/', requireAdmin, (_req, res) => {
-    const rows = db
+  router.get('/', requireAdmin, async (_req, res, next) => {
+    const rows =  await db
       .prepare(
         `SELECT a.id, a.slug, a.name, a.picture_url, a.picture_credit, a.picture_source_url,
                 a.origin, a.based_in, a.origin_country, a.based_countries, a.status,
@@ -433,13 +438,13 @@ function createArtistsRouter(db) {
     res.json({ items: rows });
   });
 
-  router.get('/:id', requireAdmin, (req, res) => {
-    const artist = getArtistOr404(db, req.params.id);
+  router.get('/:id', requireAdmin, async (req, res, next) => {
+    const artist = await getArtistOr404(db, req.params.id);
     if (!artist) return res.status(404).json({ error: 'Not found.' });
-    res.json({ item: artist, works: listWorksForArtist(db, artist.id) });
+    res.json({ item: artist, works: await listWorksForArtist(db, artist.id) });
   });
 
-  router.post('/', requireAdmin, (req, res) => {
+  router.post('/', requireAdmin, async (req, res, next) => {
     const parsed = parseArtistBody(req.body, null);
     if (!parsed.name) return res.status(400).json({ error: 'Name is required.' });
     if (!parsed.slug || !SLUG_RE.test(parsed.slug)) {
@@ -450,8 +455,8 @@ function createArtistsRouter(db) {
     }
 
     try {
-      const info = db
-        .prepare(
+      const info =  await db
+      .prepare(
           `INSERT INTO artists
              (slug, name, picture_url, picture_credit, picture_source_url,
               origin, based_in, origin_country, based_countries, status,
@@ -474,7 +479,7 @@ function createArtistsRouter(db) {
           parsed.website
         );
 
-      const item = getArtistOr404(db, info.lastInsertRowid);
+      const item = await getArtistOr404(db, info.lastInsertRowid);
       return res.status(201).json({ item, works: [] });
     } catch (err) {
       if (String(err.message).includes('UNIQUE')) {
@@ -484,8 +489,8 @@ function createArtistsRouter(db) {
     }
   });
 
-  router.put('/:id', requireAdmin, (req, res) => {
-    const existing = getArtistOr404(db, req.params.id);
+  router.put('/:id', requireAdmin, async (req, res, next) => {
+    const existing = await getArtistOr404(db, req.params.id);
     if (!existing) return res.status(404).json({ error: 'Not found.' });
 
     const parsed = parseArtistBody(req.body, existing);
@@ -498,7 +503,7 @@ function createArtistsRouter(db) {
     }
 
     try {
-      db.prepare(
+      await db.prepare(
         `UPDATE artists
          SET slug = ?, name = ?, picture_url = ?, picture_credit = ?, picture_source_url = ?,
              origin = ?, based_in = ?, origin_country = ?, based_countries = ?, status = ?,
@@ -521,8 +526,8 @@ function createArtistsRouter(db) {
         existing.id
       );
 
-      const item = getArtistOr404(db, existing.id);
-      return res.json({ item, works: listWorksForArtist(db, existing.id) });
+      const item = await getArtistOr404(db, existing.id);
+      return res.json({ item, works: await listWorksForArtist(db, existing.id) });
     } catch (err) {
       if (String(err.message).includes('UNIQUE')) {
         return res.status(409).json({ error: 'An artist with that slug already exists.' });
@@ -531,33 +536,37 @@ function createArtistsRouter(db) {
     }
   });
 
-  router.delete('/:id', requireAdmin, (req, res) => {
-    const result = db.prepare(`DELETE FROM artists WHERE id = ?`).run(Number(req.params.id));
+  router.delete('/:id', requireAdmin, async (req, res, next) => {
+    const result = await db.prepare(`DELETE FROM artists WHERE id = ?`).run(Number(req.params.id));
     if (result.changes === 0) return res.status(404).json({ error: 'Not found.' });
     res.json({ ok: true });
   });
 
-  router.post('/:id/picture', requireAdmin, (req, res) => {
-    pictureUpload.single('picture')(req, res, (err) => {
+  router.post('/:id/picture', requireAdmin, async (req, res, next) => {
+    pictureUpload.single('picture')(req, res, async (err) => {
       if (err) {
         return res.status(400).json({ error: err.message || 'Upload failed.' });
       }
-      const artist = getArtistOr404(db, req.params.id);
+      try {
+      const artist = await getArtistOr404(db, req.params.id);
       if (!artist) return res.status(404).json({ error: 'Not found.' });
       if (!req.file) return res.status(400).json({ error: 'Picture file is required.' });
 
       const pictureUrl = `/uploads/artists/${req.file.filename}`;
-      db.prepare(
+      await db.prepare(
         `UPDATE artists SET picture_url = ?, updated_at = datetime('now') WHERE id = ?`
       ).run(pictureUrl, artist.id);
 
-      const item = getArtistOr404(db, artist.id);
-      return res.json({ item, works: listWorksForArtist(db, artist.id) });
+      const item = await getArtistOr404(db, artist.id);
+      return res.json({ item, works: await listWorksForArtist(db, artist.id) });
+      } catch (uploadErr) {
+        return next(uploadErr);
+      }
     });
   });
 
-  router.post('/:id/works', requireAdmin, (req, res) => {
-    const artist = getArtistOr404(db, req.params.id);
+  router.post('/:id/works', requireAdmin, async (req, res, next) => {
+    const artist = await getArtistOr404(db, req.params.id);
     if (!artist) return res.status(404).json({ error: 'Not found.' });
 
     const parsed = parseWorkBody(req.body, null);
@@ -569,7 +578,7 @@ function createArtistsRouter(db) {
       return res.status(400).json({ error: 'Status must be Visible, Check, Removed, or Temporary.' });
     }
 
-    const info = db
+    const info =  await db
       .prepare(
         `INSERT INTO works (
            artist_id, external_id, name, year, type, country, city, address,
@@ -594,16 +603,16 @@ function createArtistsRouter(db) {
         parsed.source_url
       );
 
-    const works = listWorksForArtist(db, artist.id);
+    const works = await listWorksForArtist(db, artist.id);
     const work = works.find((w) => w.id === Number(info.lastInsertRowid));
     return res.status(201).json({ item: work });
   });
 
-  router.put('/:id/works/:workId', requireAdmin, (req, res) => {
-    const artist = getArtistOr404(db, req.params.id);
+  router.put('/:id/works/:workId', requireAdmin, async (req, res, next) => {
+    const artist = await getArtistOr404(db, req.params.id);
     if (!artist) return res.status(404).json({ error: 'Not found.' });
 
-    const existing = getWorkOr404(artist.id, req.params.workId);
+    const existing = await getWorkOr404(artist.id, req.params.workId);
     if (!existing) return res.status(404).json({ error: 'Work not found.' });
 
     const parsed = parseWorkBody(req.body, existing);
@@ -615,7 +624,7 @@ function createArtistsRouter(db) {
       return res.status(400).json({ error: 'Status must be Visible, Check, Removed, or Temporary.' });
     }
 
-    db.prepare(
+    await db.prepare(
       `UPDATE works
        SET external_id = ?, name = ?, year = ?, type = ?, country = ?, city = ?, address = ?,
            lat = ?, lng = ?, coords_precision = ?, status = ?, about = ?, note = ?,
@@ -640,16 +649,16 @@ function createArtistsRouter(db) {
       artist.id
     );
 
-    const works = listWorksForArtist(db, artist.id);
+    const works = await listWorksForArtist(db, artist.id);
     const work = works.find((w) => w.id === existing.id);
     return res.json({ item: work });
   });
 
-  router.delete('/:id/works/:workId', requireAdmin, (req, res) => {
-    const artist = getArtistOr404(db, req.params.id);
+  router.delete('/:id/works/:workId', requireAdmin, async (req, res, next) => {
+    const artist = await getArtistOr404(db, req.params.id);
     if (!artist) return res.status(404).json({ error: 'Not found.' });
 
-    const result = db
+    const result =  await db
       .prepare(`DELETE FROM works WHERE id = ? AND artist_id = ?`)
       .run(Number(req.params.workId), artist.id);
     if (result.changes === 0) return res.status(404).json({ error: 'Work not found.' });
@@ -657,15 +666,15 @@ function createArtistsRouter(db) {
   });
 
   // Work photos
-  router.post('/:id/works/:workId/photos', requireAdmin, (req, res) => {
-    workPhotoUpload.single('picture')(req, res, (err) => {
+  router.post('/:id/works/:workId/photos', requireAdmin, async (req, res, next) => {
+    workPhotoUpload.single('picture')(req, res, async (err) => {
       if (err) {
         return res.status(400).json({ error: err.message || 'Upload failed.' });
       }
-
-      const artist = getArtistOr404(db, req.params.id);
+      try {
+      const artist = await getArtistOr404(db, req.params.id);
       if (!artist) return res.status(404).json({ error: 'Not found.' });
-      const work = getWorkOr404(artist.id, req.params.workId);
+      const work = await getWorkOr404(artist.id, req.params.workId);
       if (!work) return res.status(404).json({ error: 'Work not found.' });
 
       let url = null;
@@ -681,34 +690,37 @@ function createArtistsRouter(db) {
       const credit = blankToNull(req.body && req.body.credit);
       const source_url = blankToNull(req.body && req.body.source_url);
       const source_name = blankToNull(req.body && req.body.source_name);
-      const maxSort = db
-        .prepare('SELECT COALESCE(MAX(sort_order), -1) AS m FROM work_photos WHERE work_id = ?')
+      const maxSort =  await db
+      .prepare('SELECT COALESCE(MAX(sort_order), -1) AS m FROM work_photos WHERE work_id = ?')
         .get(work.id).m;
       const sort_order = maxSort + 1;
-      const existingCount = listPhotosForWork(db, work.id).length;
+      const existingCount = await listPhotosForWork(db, work.id).length;
       const alt =
         blankToNull(req.body && req.body.alt) ||
         `${work.name || 'Work'}, photo ${existingCount + 1}`;
 
-      const info = db
-        .prepare(
+      const info =  await db
+      .prepare(
           `INSERT INTO work_photos (work_id, url, credit, source_url, source_name, alt, sort_order)
            VALUES (?, ?, ?, ?, ?, ?, ?)`
         )
         .run(work.id, url, credit, source_url, source_name, alt, sort_order);
 
-      const photo = db.prepare(`${photoSelect()} WHERE id = ?`).get(info.lastInsertRowid);
-      return res.status(201).json({ item: photo, photos: listPhotosForWork(db, work.id) });
+      const photo = await db.prepare(`${photoSelect()} WHERE id = ?`).get(info.lastInsertRowid);
+      return res.status(201).json({ item: photo, photos: await listPhotosForWork(db, work.id) });
+      } catch (uploadErr) {
+        return next(uploadErr);
+      }
     });
   });
 
-  router.put('/:id/works/:workId/photos/:photoId', requireAdmin, (req, res) => {
-    const artist = getArtistOr404(db, req.params.id);
+  router.put('/:id/works/:workId/photos/:photoId', requireAdmin, async (req, res, next) => {
+    const artist = await getArtistOr404(db, req.params.id);
     if (!artist) return res.status(404).json({ error: 'Not found.' });
-    const work = getWorkOr404(artist.id, req.params.workId);
+    const work = await getWorkOr404(artist.id, req.params.workId);
     if (!work) return res.status(404).json({ error: 'Work not found.' });
 
-    const existing = db
+    const existing =  await db
       .prepare(`${photoSelect()} WHERE id = ? AND work_id = ?`)
       .get(Number(req.params.photoId), work.id);
     if (!existing) return res.status(404).json({ error: 'Photo not found.' });
@@ -729,20 +741,20 @@ function createArtistsRouter(db) {
       ? blankToNull(req.body.url) || existing.url
       : existing.url;
 
-    db.prepare(
+    await db.prepare(
       `UPDATE work_photos
        SET url = ?, credit = ?, source_url = ?, source_name = ?, alt = ?
        WHERE id = ?`
     ).run(url, credit, source_url, source_name, alt, existing.id);
 
-    const photo = db.prepare(`${photoSelect()} WHERE id = ?`).get(existing.id);
-    return res.json({ item: photo, photos: listPhotosForWork(db, work.id) });
+    const photo = await db.prepare(`${photoSelect()} WHERE id = ?`).get(existing.id);
+    return res.json({ item: photo, photos: await listPhotosForWork(db, work.id) });
   });
 
-  router.post('/:id/works/:workId/photos/order', requireAdmin, (req, res) => {
-    const artist = getArtistOr404(db, req.params.id);
+  router.post('/:id/works/:workId/photos/order', requireAdmin, async (req, res, next) => {
+    const artist = await getArtistOr404(db, req.params.id);
     if (!artist) return res.status(404).json({ error: 'Not found.' });
-    const work = getWorkOr404(artist.id, req.params.workId);
+    const work = await getWorkOr404(artist.id, req.params.workId);
     if (!work) return res.status(404).json({ error: 'Work not found.' });
 
     const ids = Array.isArray(req.body && req.body.ids) ? req.body.ids.map(Number) : null;
@@ -750,132 +762,137 @@ function createArtistsRouter(db) {
       return res.status(400).json({ error: 'ids array is required.' });
     }
 
-    const existing = listPhotosForWork(db, work.id);
+    const existing = await listPhotosForWork(db, work.id);
     const existingIds = new Set(existing.map((p) => p.id));
     if (ids.length !== existing.length || ids.some((id) => !existingIds.has(id))) {
       return res.status(400).json({ error: 'ids must list every photo for this work.' });
     }
 
-    const update = db.prepare('UPDATE work_photos SET sort_order = ? WHERE id = ? AND work_id = ?');
-    const tx = db.transaction(() => {
-      ids.forEach((id, index) => update.run(index, id, work.id));
+    await db.transaction(async (tx) => {
+      const update = tx.prepare(
+        'UPDATE work_photos SET sort_order = ? WHERE id = ? AND work_id = ?'
+      );
+      for (let index = 0; index < ids.length; index += 1) {
+        await update.run(index, ids[index], work.id);
+      }
     });
-    tx();
+    
 
-    return res.json({ photos: listPhotosForWork(db, work.id) });
+    return res.json({ photos: await listPhotosForWork(db, work.id) });
   });
 
-  router.delete('/:id/works/:workId/photos/:photoId', requireAdmin, (req, res) => {
-    const artist = getArtistOr404(db, req.params.id);
+  router.delete('/:id/works/:workId/photos/:photoId', requireAdmin, async (req, res, next) => {
+    const artist = await getArtistOr404(db, req.params.id);
     if (!artist) return res.status(404).json({ error: 'Not found.' });
-    const work = getWorkOr404(artist.id, req.params.workId);
+    const work = await getWorkOr404(artist.id, req.params.workId);
     if (!work) return res.status(404).json({ error: 'Work not found.' });
 
-    const result = db
+    const result =  await db
       .prepare('DELETE FROM work_photos WHERE id = ? AND work_id = ?')
       .run(Number(req.params.photoId), work.id);
     if (result.changes === 0) return res.status(404).json({ error: 'Photo not found.' });
-    res.json({ ok: true, photos: listPhotosForWork(db, work.id) });
+    res.json({ ok: true, photos: await listPhotosForWork(db, work.id) });
   });
 
-  router.post('/:id/works/import', requireAdmin, (req, res) => {
-    csvUpload.single('file')(req, res, (err) => {
+  router.post('/:id/works/import', requireAdmin, async (req, res, next) => {
+    csvUpload.single('file')(req, res, async (err) => {
       if (err) {
         return res.status(400).json({ error: err.message || 'Upload failed.' });
       }
-
-      const artist = getArtistOr404(db, req.params.id);
-      if (!artist) return res.status(404).json({ error: 'Not found.' });
-      if (!req.file) return res.status(400).json({ error: 'CSV file is required.' });
-
-      const text = req.file.buffer.toString('utf8');
-      const { headers, rows } = parseCsv(text);
-      if (!headers.length) {
-        return res.status(400).json({ error: 'CSV is empty.' });
-      }
-
-      const missing = WORK_CSV_REQUIRED.filter((col) => !headers.includes(col));
-      // Old header required lat/lng; new format allows blank coords. Still require country+city.
-      if (missing.length) {
-        return res.status(400).json({
-          error: `CSV must include columns: country, city (and optionally name, lat, lng, year, type, address, precision, status, about, source, note). Missing: ${missing.join(', ')}.`,
-        });
-      }
-
-      const insert = db.prepare(
-        `INSERT INTO works (
-           artist_id, external_id, name, year, type, country, city, address,
-           lat, lng, coords_precision, status, about, note, source_url, updated_at
-         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))`
-      );
-
-      const errors = [];
-      let imported = 0;
-
-      const tx = db.transaction(() => {
-        rows.forEach((row, index) => {
-          const line = index + 2;
-          const parsed = normalizeWorkCsvRow(row);
-          if (
-            !parsed.country &&
-            !parsed.city &&
-            parsed.latRaw === '' &&
-            parsed.lngRaw === '' &&
-            !parsed.name
-          ) {
-            return;
-          }
-          const coordError = validateWorkCoords(
-            parsed.lat,
-            parsed.lng,
-            parsed.latRaw,
-            parsed.lngRaw
-          );
-          if (coordError) {
-            errors.push(`Line ${line}: ${coordError}`);
-            return;
-          }
-          if (!parsed.country) {
-            errors.push(`Line ${line}: country is required.`);
-            return;
-          }
-          if (!parsed.city) {
-            errors.push(`Line ${line}: city is required.`);
-            return;
-          }
-          if (!parsed.status) {
-            errors.push(`Line ${line}: status must be Visible, Check, Removed, or Temporary.`);
-            return;
-          }
-          insert.run(
-            artist.id,
-            parsed.external_id,
-            parsed.name,
-            parsed.year,
-            parsed.type,
-            parsed.country,
-            parsed.city,
-            parsed.address,
-            parsed.lat,
-            parsed.lng,
-            parsed.coords_precision,
-            parsed.status,
-            parsed.about,
-            parsed.note,
-            parsed.source_url
-          );
-          imported += 1;
-        });
-
-        if (errors.length) {
-          const abort = new Error('CSV_VALIDATION');
-          abort.errors = errors;
-          throw abort;
-        }
-      });
-
       try {
-        tx();
+        const artist = await getArtistOr404(db, req.params.id);
+        if (!artist) return res.status(404).json({ error: 'Not found.' });
+        if (!req.file) return res.status(400).json({ error: 'CSV file is required.' });
+
+        const text = req.file.buffer.toString('utf8');
+        const { headers, rows } = parseCsv(text);
+        if (!headers.length) {
+          return res.status(400).json({ error: 'CSV is empty.' });
+        }
+
+        const missing = WORK_CSV_REQUIRED.filter((col) => !headers.includes(col));
+        if (missing.length) {
+          return res.status(400).json({
+            error: `CSV must include columns: country, city (and optionally name, lat, lng, year, type, address, precision, status, about, source, note). Missing: ${missing.join(', ')}.`,
+          });
+        }
+
+        const errors = [];
+        let imported = 0;
+
+        await db.transaction(async (tx) => {
+          const insert = tx.prepare(
+            `INSERT INTO works (
+               artist_id, external_id, name, year, type, country, city, address,
+               lat, lng, coords_precision, status, about, note, source_url, updated_at
+             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))`
+          );
+          for (let index = 0; index < rows.length; index += 1) {
+            const row = rows[index];
+            const line = index + 2;
+            const parsed = normalizeWorkCsvRow(row);
+            if (
+              !parsed.country &&
+              !parsed.city &&
+              parsed.latRaw === '' &&
+              parsed.lngRaw === '' &&
+              !parsed.name
+            ) {
+              continue;
+            }
+            const coordError = validateWorkCoords(
+              parsed.lat,
+              parsed.lng,
+              parsed.latRaw,
+              parsed.lngRaw
+            );
+            if (coordError) {
+              errors.push(`Line ${line}: ${coordError}`);
+              continue;
+            }
+            if (!parsed.country) {
+              errors.push(`Line ${line}: country is required.`);
+              continue;
+            }
+            if (!parsed.city) {
+              errors.push(`Line ${line}: city is required.`);
+              continue;
+            }
+            if (!parsed.status) {
+              errors.push(`Line ${line}: status must be Visible, Check, Removed, or Temporary.`);
+              continue;
+            }
+            await insert.run(
+              artist.id,
+              parsed.external_id,
+              parsed.name,
+              parsed.year,
+              parsed.type,
+              parsed.country,
+              parsed.city,
+              parsed.address,
+              parsed.lat,
+              parsed.lng,
+              parsed.coords_precision,
+              parsed.status,
+              parsed.about,
+              parsed.note,
+              parsed.source_url
+            );
+            imported += 1;
+          }
+
+          if (errors.length) {
+            const abort = new Error('CSV_VALIDATION');
+            abort.errors = errors;
+            throw abort;
+          }
+        });
+
+        return res.status(201).json({
+          imported,
+          works: await listWorksForArtist(db, artist.id),
+        });
       } catch (txErr) {
         if (txErr.message === 'CSV_VALIDATION') {
           return res.status(400).json({
@@ -883,13 +900,8 @@ function createArtistsRouter(db) {
             details: txErr.errors.slice(0, 20),
           });
         }
-        throw txErr;
+        return next(txErr);
       }
-
-      return res.status(201).json({
-        imported,
-        works: listWorksForArtist(db, artist.id),
-      });
     });
   });
 

@@ -148,7 +148,7 @@ function createWaitlistRouter(db) {
   const router = express.Router();
 
   // Public signup endpoint — static site can point here when backend is live
-  router.post('/', (req, res) => {
+  router.post('/', async (req, res, next) => {
     const email = normalizeEmail(req.body && req.body.email);
     if (!EMAIL_RE.test(email)) {
       return res.status(400).json({ error: 'A valid email is required.' });
@@ -158,8 +158,8 @@ function createWaitlistRouter(db) {
     const token = generateUnsubscribeToken();
 
     try {
-      const info = db
-        .prepare(
+      const info =  await db
+      .prepare(
           `INSERT INTO waitlist_emails
              (email, source, notes, utm_source, utm_medium, utm_campaign, referrer, unsubscribe_token)
            VALUES (?, 'api', ?, ?, ?, ?, ?, ?)`
@@ -187,8 +187,8 @@ function createWaitlistRouter(db) {
     }
   });
 
-  router.get('/', requireAdmin, (req, res) => {
-    const rows = db
+  router.get('/', requireAdmin, async (req, res, next) => {
+    const rows =  await db
       .prepare(
         `SELECT ${WAITLIST_LIST_COLUMNS}
          FROM waitlist_emails
@@ -203,9 +203,9 @@ function createWaitlistRouter(db) {
     });
   });
 
-  router.get('/export.csv', requireAdmin, (req, res) => {
+  router.get('/export.csv', requireAdmin, async (req, res, next) => {
     const excludeUnsubscribed = isTruthyQuery(req.query.exclude_unsubscribed);
-    const rows = db
+    const rows =  await db
       .prepare(
         `SELECT email, source, utm_source, utm_medium, utm_campaign, referrer,
                 created_at, unsubscribed, unsubscribe_token
@@ -249,7 +249,7 @@ function createWaitlistRouter(db) {
     res.send(toCsv(headers, out));
   });
 
-  router.post('/admin', requireAdmin, (req, res) => {
+  router.post('/admin', requireAdmin, async (req, res, next) => {
     const email = normalizeEmail(req.body && req.body.email);
     const source = ['manual', 'formspree', 'import', 'api'].includes(req.body && req.body.source)
       ? req.body.source
@@ -263,8 +263,8 @@ function createWaitlistRouter(db) {
     }
 
     try {
-      const info = db
-        .prepare(
+      const info =  await db
+      .prepare(
           `INSERT INTO waitlist_emails
              (email, source, notes, utm_source, utm_medium, utm_campaign, referrer, unsubscribe_token)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
@@ -280,8 +280,8 @@ function createWaitlistRouter(db) {
           token
         );
 
-      const item = db
-        .prepare(`SELECT ${WAITLIST_LIST_COLUMNS} FROM waitlist_emails WHERE id = ?`)
+      const item =  await db
+      .prepare(`SELECT ${WAITLIST_LIST_COLUMNS} FROM waitlist_emails WHERE id = ?`)
         .get(info.lastInsertRowid);
 
       return res.status(201).json({
@@ -295,9 +295,9 @@ function createWaitlistRouter(db) {
     }
   });
 
-  router.patch('/:id', requireAdmin, (req, res) => {
+  router.patch('/:id', requireAdmin, async (req, res, next) => {
     const id = Number(req.params.id);
-    const existing = db.prepare(`SELECT * FROM waitlist_emails WHERE id = ?`).get(id);
+    const existing = await db.prepare(`SELECT * FROM waitlist_emails WHERE id = ?`).get(id);
     if (!existing) return res.status(404).json({ error: 'Not found.' });
 
     const email =
@@ -318,12 +318,12 @@ function createWaitlistRouter(db) {
     }
 
     try {
-      db.prepare(
+      await db.prepare(
         `UPDATE waitlist_emails SET email = ?, notes = ?, source = ? WHERE id = ?`
       ).run(email, notes, source, id);
 
-      const item = db
-        .prepare(`SELECT ${WAITLIST_LIST_COLUMNS} FROM waitlist_emails WHERE id = ?`)
+      const item =  await db
+      .prepare(`SELECT ${WAITLIST_LIST_COLUMNS} FROM waitlist_emails WHERE id = ?`)
         .get(id);
       return res.json({ item: { ...item, unsubscribed: Boolean(item.unsubscribed) } });
     } catch (err) {
@@ -334,9 +334,9 @@ function createWaitlistRouter(db) {
     }
   });
 
-  router.delete('/:id', requireAdmin, (req, res) => {
+  router.delete('/:id', requireAdmin, async (req, res, next) => {
     const id = Number(req.params.id);
-    const result = db.prepare(`DELETE FROM waitlist_emails WHERE id = ?`).run(id);
+    const result = await db.prepare(`DELETE FROM waitlist_emails WHERE id = ?`).run(id);
     if (result.changes === 0) return res.status(404).json({ error: 'Not found.' });
     res.json({ ok: true });
   });
@@ -345,7 +345,7 @@ function createWaitlistRouter(db) {
 }
 
 function createUnsubscribeHandler(db) {
-  return function unsubscribeHandler(req, res) {
+  return async function unsubscribeHandler(req, res, next) {
     const token = typeof req.query.token === 'string' ? req.query.token.trim() : '';
     if (!token || token.length > 128 || !/^[a-zA-Z0-9_-]+$/.test(token)) {
       res.status(400).type('html').send(
@@ -359,7 +359,7 @@ function createUnsubscribeHandler(db) {
       return;
     }
 
-    const row = db
+    const row =  await db
       .prepare(
         `SELECT id, email, unsubscribed FROM waitlist_emails WHERE unsubscribe_token = ?`
       )
@@ -378,7 +378,7 @@ function createUnsubscribeHandler(db) {
     }
 
     if (!row.unsubscribed) {
-      db.prepare(
+      await db.prepare(
         `UPDATE waitlist_emails
          SET unsubscribed = 1, unsubscribed_at = datetime('now')
          WHERE id = ?`

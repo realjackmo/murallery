@@ -267,7 +267,7 @@ function createPublicArtistsRouter(db) {
   const router = express.Router();
   router.use(requireAdmin);
 
-  router.get('/', (req, res) => {
+  router.get('/', async (req, res, next) => {
     const q = String(req.query.q || '').trim();
     const country = String(req.query.country || '').trim();
     const status = String(req.query.status || '').trim();
@@ -283,7 +283,7 @@ function createPublicArtistsRouter(db) {
     };
     const sort = SORTS[String(req.query.sort || '')] ? String(req.query.sort) : 'name-az';
 
-    const artists = db
+    const artists =  await db
       .prepare(
         `SELECT a.id, a.slug, a.name, a.picture_url, a.origin, a.based_in, a.status,
                 a.origin_country, a.based_countries,
@@ -453,8 +453,8 @@ function createPublicArtistsRouter(db) {
     );
   });
 
-  router.get('/:slug', (req, res) => {
-    const artist = db
+  router.get('/:slug', async (req, res, next) => {
+    const artist =  await db
       .prepare(
         `SELECT id, slug, name, picture_url, picture_credit, picture_source_url,
                 origin, based_in, origin_country, based_countries, status, short_bio,
@@ -472,7 +472,7 @@ function createPublicArtistsRouter(db) {
       );
     }
 
-    const works = db
+    const works =  await db
       .prepare(
         `SELECT id, external_id, name, year, type, country, city, address,
                 lat, lng, coords_precision, status, about, source_url
@@ -489,8 +489,8 @@ function createPublicArtistsRouter(db) {
     if (works.length) {
       const ids = works.map((w) => w.id);
       const placeholders = ids.map(() => '?').join(',');
-      const photos = db
-        .prepare(
+      const photos =  await db
+      .prepare(
           `SELECT id, work_id, url, credit, source_url, source_name, alt, sort_order
            FROM work_photos
            WHERE work_id IN (${placeholders})

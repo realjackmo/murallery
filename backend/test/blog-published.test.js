@@ -14,13 +14,14 @@ const { seedBlogFromStatic } = require('../src/lib/seedBlog');
 const { createCorsMiddleware } = require('../src/middleware/cors');
 const { PUBLIC_CACHE } = require('../src/lib/blogPublic');
 
-function makeTempDb(fileName) {
+async function makeTempDb(fileName) {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'murallery-blog-'));
   process.env.SQLITE_PATH = path.join(tmpDir, fileName);
   process.env.SEED_ARTISTS = '0';
   process.env.ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'admin@murallery.test';
   process.env.ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'test-admin-password-123';
-  return { tmpDir, db: createDb({ seedArtists: false }) };
+  const db = await createDb({ seedArtists: false });
+  return { tmpDir, db };
 }
 
 async function listen(app) {
@@ -38,13 +39,13 @@ describe('public blog published filter + draft seed', () => {
   it('public API omits unpublished posts and 404s drafts', async () => {
     const prevSeedBlog = process.env.SEED_BLOG;
     process.env.SEED_BLOG = '0';
-    const { tmpDir, db } = makeTempDb('filter.sqlite');
+    const { tmpDir, db } = await makeTempDb('filter.sqlite');
 
-    db.prepare(
+    await db.prepare(
       `INSERT INTO blog_posts (slug, title, body, body_format, published, published_at, updated_at)
        VALUES (?, ?, ?, 'markdown', ?, ?, datetime('now'))`
     ).run('live-post', 'Live', 'Hello **world** from the live post.', 1, new Date().toISOString());
-    db.prepare(
+    await db.prepare(
       `INSERT INTO blog_posts (slug, title, body, body_format, published, published_at, updated_at)
        VALUES (?, ?, ?, 'markdown', ?, ?, datetime('now'))`
     ).run('draft-post', 'Draft', 'body', 0, null);
@@ -82,7 +83,7 @@ describe('public blog published filter + draft seed', () => {
       assert.match(liveBody.item.body, /Hello/);
     } finally {
       await close();
-      db.close();
+      await db.close();
       fs.rmSync(tmpDir, { recursive: true, force: true });
       if (prevSeedBlog === undefined) delete process.env.SEED_BLOG;
       else process.env.SEED_BLOG = prevSeedBlog;
@@ -92,13 +93,13 @@ describe('public blog published filter + draft seed', () => {
   it('unpublish hides a post; delete removes it; republish restores it', async () => {
     const prevSeedBlog = process.env.SEED_BLOG;
     process.env.SEED_BLOG = '0';
-    const { tmpDir, db } = makeTempDb('lifecycle.sqlite');
+    const { tmpDir, db } = await makeTempDb('lifecycle.sqlite');
 
     const insert = db.prepare(
       `INSERT INTO blog_posts (slug, title, body, body_format, published, published_at, updated_at)
        VALUES (?, ?, ?, 'html', ?, ?, datetime('now'))`
     );
-    const info = insert.run(
+    const info = await insert.run(
       'lifecycle',
       'Lifecycle',
       '<p class="lede">Visible when published.</p>',
@@ -123,7 +124,7 @@ describe('public blog published filter + draft seed', () => {
       assert.equal(sitemap.status, 200);
       assert.match(await sitemap.text(), /slug=lifecycle/);
 
-      db.prepare(
+      await db.prepare(
         `UPDATE blog_posts SET published = 0, published_at = NULL, updated_at = datetime('now') WHERE id = ?`
       ).run(id);
 
@@ -134,11 +135,11 @@ describe('public blog published filter + draft seed', () => {
       sitemap = await fetch(`${baseUrl}/sitemap-blog.xml`);
       assert.equal((await sitemap.text()).includes('lifecycle'), false);
 
-      db.prepare(`DELETE FROM blog_posts WHERE id = ?`).run(id);
+      await db.prepare(`DELETE FROM blog_posts WHERE id = ?`).run(id);
       one = await fetch(`${baseUrl}/api/blog/public/lifecycle`);
       assert.equal(one.status, 404);
 
-      insert.run(
+      await insert.run(
         'lifecycle',
         'Lifecycle',
         '<p class="lede">Back again.</p>',
@@ -151,14 +152,14 @@ describe('public blog published filter + draft seed', () => {
       assert.equal(one.status, 200);
     } finally {
       await close();
-      db.close();
+      await db.close();
       fs.rmSync(tmpDir, { recursive: true, force: true });
       if (prevSeedBlog === undefined) delete process.env.SEED_BLOG;
       else process.env.SEED_BLOG = prevSeedBlog;
     }
   });
 
-  it('seeds from backend/seed/blog and skips underscore drafts', () => {
+  it('seeds from backend/seed/blog and skips underscore drafts', async () => {
     const seedBlog = path.resolve(__dirname, '..', 'seed', 'blog');
     assert.ok(
       fs.existsSync(path.join(seedBlog, 'eduardo-kobra', 'index.html')),
@@ -179,31 +180,37 @@ describe('public blog published filter + draft seed', () => {
       'Pages must not ship blog/_welcome'
     );
 
-    const first = makeTempDb('seed-a.sqlite');
-    const seeded = first.db.prepare(`SELECT slug, published FROM blog_posts ORDER BY slug`).all();
+    const first = await makeTempDb('seed-a.sqlite');
+    const seeded = await first.db
+      .prepare(`SELECT slug, published FROM blog_posts ORDER BY slug`)
+      .all();
     assert.ok(
       seeded.every((row) => row.slug !== 'welcome'),
       `welcome must not seed from _welcome; got ${JSON.stringify(seeded)}`
     );
     assert.ok(seeded.some((row) => row.slug === 'eduardo-kobra' && row.published === 1));
-    const kobra = first.db.prepare(`SELECT title FROM blog_posts WHERE slug = ?`).get('eduardo-kobra');
+    const kobra = await first.db
+      .prepare(`SELECT title FROM blog_posts WHERE slug = ?`)
+      .get('eduardo-kobra');
     assert.equal(kobra.title.includes('· Murallery'), false);
-    first.db.close();
+    await first.db.close();
 
-    const second = makeTempDb('seed-b.sqlite');
-    const reseeds = second.db.prepare(`SELECT slug, published FROM blog_posts ORDER BY slug`).all();
+    const second = await makeTempDb('seed-b.sqlite');
+    const reseeds = await second.db
+      .prepare(`SELECT slug, published FROM blog_posts ORDER BY slug`)
+      .all();
     assert.ok(reseeds.every((row) => row.slug !== 'welcome'));
     assert.deepEqual(
       reseeds.filter((row) => row.published === 1).map((row) => row.slug),
       ['eduardo-kobra']
     );
-    second.db.close();
+    await second.db.close();
 
     fs.rmSync(first.tmpDir, { recursive: true, force: true });
     fs.rmSync(second.tmpDir, { recursive: true, force: true });
   });
 
-  it('seeds noindex posts as unpublished so public API stays empty for them', () => {
+  it('seeds noindex posts as unpublished so public API stays empty for them', async () => {
     const blogDir = fs.mkdtempSync(path.join(os.tmpdir(), 'murallery-draft-html-'));
     const slugDir = path.join(blogDir, 'soft-draft');
     fs.mkdirSync(slugDir);
@@ -226,24 +233,23 @@ describe('public blog published filter + draft seed', () => {
 
     const prev = process.env.SEED_BLOG;
     delete process.env.SEED_BLOG;
-    const { tmpDir, db } = makeTempDb('noindex.sqlite');
-    db.prepare('DELETE FROM blog_posts').run();
-    const result = seedBlogFromStatic(db, { blogDir });
+    const { tmpDir, db } = await makeTempDb('noindex.sqlite');
+    await db.prepare('DELETE FROM blog_posts').run();
+    const result = await seedBlogFromStatic(db, { blogDir });
     assert.equal(result.inserted, 1);
 
-    const row = db.prepare(`SELECT slug, published, published_at FROM blog_posts WHERE slug = ?`).get(
+    const row = await db.prepare(`SELECT slug, published, published_at FROM blog_posts WHERE slug = ?`).get(
       'soft-draft'
     );
     assert.equal(row.published, 0);
     assert.equal(row.published_at, null);
 
-    const publicRows = db
+    const publicRows = (await db
       .prepare(`SELECT slug FROM blog_posts WHERE published = 1`)
-      .all()
-      .map((r) => r.slug);
+      .all()).map((r) => r.slug);
     assert.deepEqual(publicRows, []);
 
-    db.close();
+    await db.close();
     fs.rmSync(tmpDir, { recursive: true, force: true });
     fs.rmSync(blogDir, { recursive: true, force: true });
     if (prev === undefined) delete process.env.SEED_BLOG;

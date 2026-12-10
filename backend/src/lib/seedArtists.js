@@ -42,12 +42,12 @@ function buildNotes(row) {
   return parts.length ? parts.join('\n') : null;
 }
 
-function uniqueSlug(db, baseSlug, used) {
+async function uniqueSlug(db, baseSlug, used) {
   let slug = baseSlug;
   let n = 2;
   while (
     used.has(slug) ||
-    db.prepare('SELECT 1 AS ok FROM artists WHERE slug = ?').get(slug)
+    (await db.prepare('SELECT 1 AS ok FROM artists WHERE slug = ?').get(slug))
   ) {
     slug = `${baseSlug}-${n}`.slice(0, 120);
     n += 1;
@@ -172,7 +172,7 @@ function resolveArtistsCsvPath(csvPath) {
   return DEFAULT_ARTISTS_CSV;
 }
 
-function seedWorksAndPhotos(db, options = {}) {
+async function seedWorksAndPhotos(db, options = {}) {
   const worksDisabled = String(process.env.SEED_WORKS || '').trim() === '0';
   if (worksDisabled && !options.force) {
     return { works: 0, photos: 0, reason: 'works-disabled' };
@@ -205,10 +205,10 @@ function seedWorksAndPhotos(db, options = {}) {
       throw new Error(`Works seed aborted: ${errors.join('; ')}`);
     }
 
-    const artistByExternal = new Map(
-      db.prepare('SELECT id, external_id FROM artists WHERE external_id IS NOT NULL').all()
-        .map((r) => [r.external_id, r.id])
-    );
+    const artistRows = await db
+      .prepare('SELECT id, external_id FROM artists WHERE external_id IS NOT NULL')
+      .all();
+    const artistByExternal = new Map(artistRows.map((r) => [r.external_id, r.id]));
 
     const insertWork = db.prepare(`
       INSERT INTO works (
@@ -225,7 +225,7 @@ function seedWorksAndPhotos(db, options = {}) {
       if (!artistId) {
         throw new Error(`Works seed: unknown artist_id ${work.artist_external_id} for ${work.external_id}`);
       }
-      insertWork.run({
+      await insertWork.run({
         artist_id: artistId,
         external_id: work.external_id,
         name: work.name,
@@ -251,10 +251,10 @@ function seedWorksAndPhotos(db, options = {}) {
 
   if (fs.existsSync(photosPath) && worksInserted > 0) {
     const { rows } = parseCsv(fs.readFileSync(photosPath, 'utf8'));
-    const workByExternal = new Map(
-      db.prepare('SELECT id, external_id, name FROM works WHERE external_id IS NOT NULL').all()
-        .map((r) => [r.external_id, r])
-    );
+    const workRows = await db
+      .prepare('SELECT id, external_id, name FROM works WHERE external_id IS NOT NULL')
+      .all();
+    const workByExternal = new Map(workRows.map((r) => [r.external_id, r]));
     const insertPhoto = db.prepare(`
       INSERT INTO work_photos (work_id, url, credit, source_url, source_name, alt, sort_order)
       VALUES (@work_id, @url, @credit, @source_url, @source_name, @alt, @sort_order)
@@ -271,7 +271,7 @@ function seedWorksAndPhotos(db, options = {}) {
       const n = (counts.get(item.work_ref) || 0) + 1;
       counts.set(item.work_ref, n);
       const workName = work.name || item.work_ref;
-      insertPhoto.run({
+      await insertPhoto.run({
         work_id: work.id,
         url: item.url,
         credit: item.credit,
@@ -294,14 +294,15 @@ function seedWorksAndPhotos(db, options = {}) {
  * Set SEED_ARTISTS=0 to disable auto-seed on boot.
  * Set SEED_WORKS=0 to skip works/photos (artists still seed).
  */
-function seedArtistsFromCsv(db, options = {}) {
+async function seedArtistsFromCsv(db, options = {}) {
   const force = Boolean(options.force);
   const disabled = String(process.env.SEED_ARTISTS || '').trim() === '0';
   if (disabled && !force) {
     return { seeded: false, reason: 'disabled', inserted: 0 };
   }
 
-  const count = db.prepare('SELECT COUNT(*) AS n FROM artists').get().n;
+  const countRow = await db.prepare('SELECT COUNT(*) AS n FROM artists').get();
+  const count = Number(countRow && countRow.n) || 0;
   if (count > 0 && !force) {
     return { seeded: false, reason: 'not-empty', inserted: 0, existing: count };
   }
@@ -338,7 +339,15 @@ function seedArtistsFromCsv(db, options = {}) {
     return { seeded: false, reason: 'no-valid-rows', inserted: 0, csvPath };
   }
 
-  const insert = db.prepare(`
+  const usedSlugs = new Set();
+  let worksResult = { works: 0, photos: 0 };
+
+  let inserted = 0;
+  await db.transaction(async (tx) => {
+    if (force && count > 0) {
+      await tx.exec('DELETE FROM work_photos; DELETE FROM works; DELETE FROM artists;');
+    }
+    const txInsert = tx.prepare(`
     INSERT INTO artists (
       slug, name, picture_url, picture_credit, picture_source_url,
       origin, based_in, origin_country, based_countries, status,
@@ -349,18 +358,9 @@ function seedArtistsFromCsv(db, options = {}) {
       @short_bio, @instagram, @website, @external_id, @notes
     )
   `);
-
-  const usedSlugs = new Set();
-  let worksResult = { works: 0, photos: 0 };
-
-  const insertAll = db.transaction((artists) => {
-    if (force && count > 0) {
-      db.exec('DELETE FROM work_photos; DELETE FROM works; DELETE FROM artists;');
-    }
-    let n = 0;
-    for (const artist of artists) {
-      const slug = uniqueSlug(db, artist.baseSlug, usedSlugs);
-      insert.run({
+    for (const artist of mapped) {
+      const slug = await uniqueSlug(tx, artist.baseSlug, usedSlugs);
+      await txInsert.run({
         slug,
         name: artist.name,
         picture_url: artist.picture_url,
@@ -377,13 +377,10 @@ function seedArtistsFromCsv(db, options = {}) {
         external_id: artist.external_id,
         notes: artist.notes,
       });
-      n += 1;
+      inserted += 1;
     }
-    worksResult = seedWorksAndPhotos(db, options);
-    return n;
+    worksResult = await seedWorksAndPhotos(tx, options);
   });
-
-  const inserted = insertAll(mapped);
   console.log(`[db] Seeded ${inserted} artists from ${csvPath}`);
   return {
     seeded: true,

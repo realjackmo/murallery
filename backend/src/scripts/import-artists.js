@@ -28,33 +28,40 @@ function parseArgs(argv) {
   };
 }
 
-const args = parseArgs(process.argv.slice(2));
-const db = createDb({ seedArtists: false });
-const result = seedArtistsFromCsv(db, {
-  force: args.force,
-  csvPath: args.csvPath,
-});
-const count = db.prepare('SELECT COUNT(*) AS n FROM artists').get().n;
-const worksCount = db.prepare('SELECT COUNT(*) AS n FROM works').get().n;
-const photosCount = db.prepare('SELECT COUNT(*) AS n FROM work_photos').get().n;
-const sample = db
-  .prepare(
-    `SELECT slug, name, status, external_id
-     FROM artists
-     ORDER BY id ASC
-     LIMIT 5`
-  )
-  .all();
+async function main() {
+  const args = parseArgs(process.argv.slice(2));
+  const db = await createDb({ seedArtists: false });
+  const result = await seedArtistsFromCsv(db, {
+    force: args.force,
+    csvPath: args.csvPath,
+  });
+  const countRow = await db.prepare('SELECT COUNT(*) AS n FROM artists').get();
+  const worksRow = await db.prepare('SELECT COUNT(*) AS n FROM works').get();
+  const photosRow = await db.prepare('SELECT COUNT(*) AS n FROM work_photos').get();
+  const sample = await db
+    .prepare(
+      `SELECT slug, name, status, external_id
+       FROM artists
+       ORDER BY id ASC
+       LIMIT 5`
+    )
+    .all();
 
-console.log(`[import:artists] db=${resolveDbPath()}`);
-console.log(`[import:artists] result=${JSON.stringify(result)}`);
-console.log(`[import:artists] artists_count=${count}`);
-console.log(`[import:artists] works_count=${worksCount}`);
-console.log(`[import:artists] work_photos_count=${photosCount}`);
-console.log(`[import:artists] sample=${JSON.stringify(sample)}`);
-db.close();
+  console.log(`[import:artists] db=${resolveDbPath()}`);
+  console.log(`[import:artists] result=${JSON.stringify(result)}`);
+  console.log(`[import:artists] artists_count=${countRow.n}`);
+  console.log(`[import:artists] works_count=${worksRow.n}`);
+  console.log(`[import:artists] work_photos_count=${photosRow.n}`);
+  console.log(`[import:artists] sample=${JSON.stringify(sample)}`);
+  await db.close();
 
-if (result.seeded === false && result.reason === 'not-empty') {
-  console.log('[import:artists] Tip: pass --force to replace existing artists.');
-  process.exitCode = 0;
+  if (result.seeded === false && result.reason === 'not-empty') {
+    console.log('[import:artists] Tip: pass --force to replace existing artists.');
+    process.exitCode = 0;
+  }
 }
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

@@ -33,9 +33,6 @@ if (!process.env.SESSION_SECRET || process.env.SESSION_SECRET === 'change-me-to-
   console.warn('[warn] Using a weak SESSION_SECRET — set a real value in .env');
 }
 
-const db = createDb();
-configurePassport(db);
-
 const app = express();
 const publicDir = path.join(__dirname, 'public');
 
@@ -100,17 +97,6 @@ app.get('/health', (req, res) => {
   });
 });
 
-app.use('/auth', createAuthRouter());
-app.use('/api/waitlist', createWaitlistRouter(db));
-app.get('/unsubscribe', createUnsubscribeHandler(db));
-app.use('/api/blog', createBlogRouter(db));
-app.get('/sitemap-blog.xml', createBlogSitemapHandler(db));
-app.use('/api/artists', createArtistsRouter(db));
-const locationsRouter = createLocationsRouter(db);
-app.use('/api/locations', locationsRouter);
-app.use('/api/map/pins', locationsRouter);
-app.use('/artists', createPublicArtistsRouter(db));
-
 app.get('/login', (req, res) => {
   if (req.isAuthenticated && req.isAuthenticated() && req.user && req.user.role === 'admin') {
     const next = typeof req.query.next === 'string' && req.query.next.startsWith('/') ? req.query.next : '/admin';
@@ -159,9 +145,30 @@ app.use((err, req, res, _next) => {
   res.status(status).send(err.message || 'Server error.');
 });
 
-app.listen(PORT, () => {
-  console.log(`Murallery backend listening on http://localhost:${PORT}`);
-  console.log(`  SQLite: ${resolveDbPath()}`);
-  console.log(`  Google OAuth: ${googleOAuthEnabled() ? 'enabled' : 'disabled'}`);
-  console.log(`  Admin UI: http://localhost:${PORT}/admin`);
+async function main() {
+  const db = await createDb();
+  configurePassport(db);
+
+  app.use('/auth', createAuthRouter());
+  app.use('/api/waitlist', createWaitlistRouter(db));
+  app.get('/unsubscribe', createUnsubscribeHandler(db));
+  app.use('/api/blog', createBlogRouter(db));
+  app.get('/sitemap-blog.xml', createBlogSitemapHandler(db));
+  app.use('/api/artists', createArtistsRouter(db));
+  const locationsRouter = createLocationsRouter(db);
+  app.use('/api/locations', locationsRouter);
+  app.use('/api/map/pins', locationsRouter);
+  app.use('/artists', createPublicArtistsRouter(db));
+
+  app.listen(PORT, () => {
+    console.log(`Murallery backend listening on http://localhost:${PORT}`);
+    console.log(`  SQLite: ${resolveDbPath()}`);
+    console.log(`  Google OAuth: ${googleOAuthEnabled() ? 'enabled' : 'disabled'}`);
+    console.log(`  Admin UI: http://localhost:${PORT}/admin`);
+  });
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
 });

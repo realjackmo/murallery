@@ -6,28 +6,31 @@
  * are deleted. Legacy location rows with converted works are removed after
  * their links are migrated.
  */
-function tableExists(db, name) {
-  const row = db
+async function tableExists(db, name) {
+  if (db.dialect === 'postgres') {
+    const row = await db
+      .prepare(
+        `SELECT 1 AS ok FROM information_schema.tables
+         WHERE table_schema = 'public' AND table_name = ?`
+      )
+      .get(name);
+    return Boolean(row);
+  }
+  const row = await db
     .prepare(`SELECT 1 AS ok FROM sqlite_master WHERE type = 'table' AND name = ?`)
     .get(name);
   return Boolean(row);
 }
 
-function migrateLocationsToPins(db) {
-  if (!tableExists(db, 'map_pins')) {
+async function migrateLocationsToPins(db) {
+  if (!(await tableExists(db, 'map_pins'))) {
     return { converted: 0, skipped: 0, droppedEmpty: 0, removedLocations: 0 };
   }
-  if (!tableExists(db, 'locations') || !tableExists(db, 'location_works')) {
+  if (!(await tableExists(db, 'locations')) || !(await tableExists(db, 'location_works'))) {
     return { converted: 0, skipped: 0, droppedEmpty: 0, removedLocations: 0 };
   }
 
-  const pinExists = db.prepare(`SELECT id FROM map_pins WHERE work_id = ?`);
-  const insertPin = db.prepare(
-    `INSERT INTO map_pins
-      (work_id, place_name, address, latitude, longitude, status, note, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, datetime('now'))`
-  );
-  const linked = db
+  const linked = await db
     .prepare(
       `SELECT lw.work_id, lw.note AS link_note, lw.sort_order,
               l.id AS location_id, l.name, l.address, l.latitude, l.longitude, l.status
@@ -39,14 +42,24 @@ function migrateLocationsToPins(db) {
 
   let converted = 0;
   let skipped = 0;
+  let emptyCount = 0;
+  let removedLocations = 0;
 
-  const tx = db.transaction(() => {
+  await db.transaction(async (tx) => {
+    const txPinExists = tx.prepare(`SELECT id FROM map_pins WHERE work_id = ?`);
+    const txInsertPin = tx.prepare(
+      `INSERT INTO map_pins
+        (work_id, place_name, address, latitude, longitude, status, note, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, datetime('now'))`
+    );
+    const deleteLocation = tx.prepare(`DELETE FROM locations WHERE id = ?`);
+
     for (const row of linked) {
-      if (pinExists.get(row.work_id)) {
+      if (await txPinExists.get(row.work_id)) {
         skipped += 1;
         continue;
       }
-      insertPin.run(
+      await txInsertPin.run(
         row.work_id,
         row.name || null,
         row.address || null,
@@ -58,8 +71,7 @@ function migrateLocationsToPins(db) {
       converted += 1;
     }
 
-    // Drop empty locations (no attached works).
-    const empty = db
+    const empty = await tx
       .prepare(
         `SELECT l.id FROM locations l
          WHERE NOT EXISTS (
@@ -67,30 +79,30 @@ function migrateLocationsToPins(db) {
          )`
       )
       .all();
-    const deleteLocation = db.prepare(`DELETE FROM locations WHERE id = ?`);
     for (const row of empty) {
-      deleteLocation.run(row.id);
+      await deleteLocation.run(row.id);
     }
+    emptyCount = empty.length;
+    removedLocations = empty.length;
 
-    // Remove locations that were fully represented as pins (all their works
-    // now have pins). Keeps migration re-runnable and clears multi-work model.
-    const leftovers = db.prepare(`SELECT id FROM locations`).all();
-    let removedLocations = empty.length;
+    const leftovers = await tx.prepare(`SELECT id FROM locations`).all();
     for (const loc of leftovers) {
-      const works = db
+      const works = await tx
         .prepare(`SELECT work_id FROM location_works WHERE location_id = ?`)
         .all(loc.id);
-      const allPinned = works.every((w) => pinExists.get(w.work_id));
+      let allPinned = works.length > 0;
+      for (const w of works) {
+        if (!(await txPinExists.get(w.work_id))) {
+          allPinned = false;
+          break;
+        }
+      }
       if (allPinned) {
-        deleteLocation.run(loc.id);
+        await deleteLocation.run(loc.id);
         removedLocations += 1;
       }
     }
-
-    return { emptyCount: empty.length, removedLocations };
   });
-
-  const { emptyCount, removedLocations } = tx();
 
   if (converted > 0 || removedLocations > 0) {
     console.log(
