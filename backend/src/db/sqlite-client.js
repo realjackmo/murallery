@@ -6,7 +6,10 @@ const Database = require('better-sqlite3');
 const { normalizeParams } = require('./sql');
 
 function resolveSqlitePath() {
-  const configured = process.env.SQLITE_PATH || './data/murallery.sqlite';
+  // Vercel filesystem is read-only except /tmp; keep Render/local defaults otherwise.
+  const configured =
+    process.env.SQLITE_PATH ||
+    (process.env.VERCEL ? '/tmp/murallery.sqlite' : './data/murallery.sqlite');
   return path.isAbsolute(configured)
     ? configured
     : path.resolve(__dirname, '..', '..', configured);

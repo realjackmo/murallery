@@ -1,0 +1,4 @@
+# Vercel build output (created by scripts/vercel-prepare.mjs)
+/public/
+.vercel-pages-admin-shim/
+.vercel/
