@@ -2,8 +2,17 @@
 
 const fs = require('fs');
 const path = require('path');
-const { Pool } = require('pg');
+const { Pool, types } = require('pg');
 const { normalizeSql, normalizeParams, bindNamed, qmarksToDollar } = require('./sql');
+
+// Match better-sqlite3 JSON: return ints as numbers (BIGSERIAL is int8).
+types.setTypeParser(types.builtins.INT8, (val) => {
+  const n = Number(val);
+  return Number.isSafeInteger(n) ? n : val;
+});
+types.setTypeParser(types.builtins.INT4, (val) => Number(val));
+types.setTypeParser(types.builtins.FLOAT8, (val) => Number(val));
+
 
 function loadInitSql() {
   const migrationPath = path.resolve(

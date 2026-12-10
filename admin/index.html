@@ -177,8 +177,8 @@
   <script>
     (function () {
       var base = typeof window.ADMIN_BASE === "string" ? window.ADMIN_BASE.trim() : "";
-      if (!base) return;
-      var target = base.replace(/\/$/, "") + "/login";
+      // Empty base = same-origin (Vercel). Non-empty = external Render until cutover.
+      var target = (base ? base.replace(/\/$/, "") : "") + "/login";
       window.location.replace(target);
     })();
   </script>

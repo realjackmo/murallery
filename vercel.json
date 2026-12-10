@@ -1,0 +1,18 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "installCommand": "npm install --prefix backend",
+  "buildCommand": "node scripts/vercel-prepare.mjs",
+  "rewrites": [
+    { "source": "/health", "destination": "/api" },
+    { "source": "/auth/:path*", "destination": "/api" },
+    { "source": "/api/:path*", "destination": "/api" },
+    { "source": "/unsubscribe", "destination": "/api" },
+    { "source": "/sitemap-blog.xml", "destination": "/api" },
+    { "source": "/login", "destination": "/api" },
+    { "source": "/admin", "destination": "/api" },
+    { "source": "/admin/:path*", "destination": "/api" },
+    { "source": "/artists", "destination": "/api" },
+    { "source": "/artists/:path*", "destination": "/api" },
+    { "source": "/uploads/:path*", "destination": "/api" }
+  ]
+}

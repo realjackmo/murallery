@@ -13,10 +13,20 @@ const {
   validateWorkCoords,
   WORK_STATUSES,
 } = require('../lib/csv');
-const { resolveUploadsDir } = require('../lib/uploads');
+const { saveUpload } = require('../lib/uploads');
 
 const ARTIST_STATUSES = new Set(['Active', 'Deceased', 'Retired']);
 const PICTURE_MIME = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
+
+function makeImageFilename(prefix, originalName) {
+  const ext = path.extname(originalName || '').toLowerCase() || '.jpg';
+  const safeExt = ['.jpg', '.jpeg', '.png', '.webp', '.gif'].includes(ext)
+    ? ext === '.jpeg'
+      ? '.jpg'
+      : ext
+    : '.jpg';
+  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}${safeExt}`;
+}
 
 function blankToNull(value) {
   if (value == null) return null;
@@ -206,23 +216,10 @@ function parseWorkBody(body, existing) {
 
 function createArtistsRouter(db) {
   const router = express.Router();
-  const uploadsDir = resolveUploadsDir();
 
+  // Memory storage so the same path works with local disk or Supabase Storage.
   const pictureUpload = multer({
-    storage: multer.diskStorage({
-      destination: (_req, _file, cb) => {
-        cb(null, path.join(uploadsDir, 'artists'));
-      },
-      filename: (_req, file, cb) => {
-        const ext = path.extname(file.originalname || '').toLowerCase() || '.jpg';
-        const safeExt = ['.jpg', '.jpeg', '.png', '.webp', '.gif'].includes(ext)
-          ? ext === '.jpeg'
-            ? '.jpg'
-            : ext
-          : '.jpg';
-        cb(null, `artist-${Date.now()}-${Math.random().toString(36).slice(2, 8)}${safeExt}`);
-      },
-    }),
+    storage: multer.memoryStorage(),
     limits: { fileSize: 5 * 1024 * 1024 },
     fileFilter: (_req, file, cb) => {
       if (!PICTURE_MIME.has(file.mimetype)) {
@@ -233,22 +230,7 @@ function createArtistsRouter(db) {
   });
 
   const workPhotoUpload = multer({
-    storage: multer.diskStorage({
-      destination: (_req, _file, cb) => {
-        const dir = path.join(uploadsDir, 'works');
-        require('fs').mkdirSync(dir, { recursive: true });
-        cb(null, dir);
-      },
-      filename: (_req, file, cb) => {
-        const ext = path.extname(file.originalname || '').toLowerCase() || '.jpg';
-        const safeExt = ['.jpg', '.jpeg', '.png', '.webp', '.gif'].includes(ext)
-          ? ext === '.jpeg'
-            ? '.jpg'
-            : ext
-          : '.jpg';
-        cb(null, `work-${Date.now()}-${Math.random().toString(36).slice(2, 8)}${safeExt}`);
-      },
-    }),
+    storage: multer.memoryStorage(),
     limits: { fileSize: 5 * 1024 * 1024 },
     fileFilter: (_req, file, cb) => {
       if (!PICTURE_MIME.has(file.mimetype)) {
@@ -390,18 +372,22 @@ function createArtistsRouter(db) {
   });
 
   // Public list
-  router.get('/public', (_req, res) => {
-    const rows =  await db
-      .prepare(
-        `SELECT id, slug, name, picture_url, picture_credit, picture_source_url,
-                origin, based_in, origin_country, based_countries, status, short_bio,
-                instagram, website, created_at, updated_at,
-                (SELECT COUNT(*) FROM works w WHERE w.artist_id = artists.id) AS works_count
-         FROM artists
-         ORDER BY name COLLATE NOCASE ASC, id ASC`
-      )
-      .all();
-    res.json({ items: rows });
+  router.get('/public', async (_req, res, next) => {
+    try {
+      const rows = await db
+        .prepare(
+          `SELECT id, slug, name, picture_url, picture_credit, picture_source_url,
+                  origin, based_in, origin_country, based_countries, status, short_bio,
+                  instagram, website, created_at, updated_at,
+                  (SELECT COUNT(*) FROM works w WHERE w.artist_id = artists.id) AS works_count
+           FROM artists
+           ORDER BY name COLLATE NOCASE ASC, id ASC`
+        )
+        .all();
+      res.json({ items: rows });
+    } catch (err) {
+      next(err);
+    }
   });
 
   // Public detail by slug
@@ -550,9 +536,17 @@ function createArtistsRouter(db) {
       try {
       const artist = await getArtistOr404(db, req.params.id);
       if (!artist) return res.status(404).json({ error: 'Not found.' });
-      if (!req.file) return res.status(400).json({ error: 'Picture file is required.' });
+      if (!req.file || !req.file.buffer) {
+        return res.status(400).json({ error: 'Picture file is required.' });
+      }
 
-      const pictureUrl = `/uploads/artists/${req.file.filename}`;
+      const filename = makeImageFilename('artist', req.file.originalname);
+      const pictureUrl = await saveUpload({
+        buffer: req.file.buffer,
+        filename,
+        folder: 'artists',
+        contentType: req.file.mimetype,
+      });
       await db.prepare(
         `UPDATE artists SET picture_url = ?, updated_at = datetime('now') WHERE id = ?`
       ).run(pictureUrl, artist.id);
@@ -678,8 +672,14 @@ function createArtistsRouter(db) {
       if (!work) return res.status(404).json({ error: 'Work not found.' });
 
       let url = null;
-      if (req.file) {
-        url = `/uploads/works/${req.file.filename}`;
+      if (req.file && req.file.buffer) {
+        const filename = makeImageFilename('work', req.file.originalname);
+        url = await saveUpload({
+          buffer: req.file.buffer,
+          filename,
+          folder: 'works',
+          contentType: req.file.mimetype,
+        });
       } else if (req.body && req.body.url) {
         url = blankToNull(req.body.url);
       }

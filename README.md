@@ -4,9 +4,11 @@ Static waitlist landing page for [murallery.com](https://murallery.com), served 
 
 ## Backend (auth + admin)
 
-Node API and branded admin UI live in [`backend/`](./backend/). GitHub Pages cannot host it. Deploy on **Render** free tier via repo-root [`render.yaml`](./render.yaml) (service `murallery-admin`, rootDir `backend`, `npm install` / `npm start`). See [`backend/README.md`](./backend/README.md) for env vars, Google OAuth, artists/works CSV format, and the Jack deploy checklist. Public artist pages: `{ADMIN_BASE}/artists`.
+Node API and branded admin UI live in [`backend/`](./backend/). GitHub Pages cannot host it. **Today:** Deploy on **Render** free tier via repo-root [`render.yaml`](./render.yaml) (service `murallery-admin`, rootDir `backend`, `npm install` / `npm start`). See [`backend/README.md`](./backend/README.md) for env vars, Google OAuth, artists/works CSV format, and the Jack deploy checklist. Public artist pages: `{ADMIN_BASE}/artists`.
 
-**SQLite on Render free is ephemeral** (`SQLITE_PATH=/tmp/murallery.sqlite`) — data may reset on redeploy/restart. Prefer that workable free setup until a paid disk or Postgres is needed.
+**SQLite on Render free is ephemeral** (`SQLITE_PATH=/tmp/murallery.sqlite`) — data may reset on redeploy/restart.
+
+**Vercel + Supabase (prep, not cut over):** repo-root [`vercel.json`](./vercel.json) + [`api/index.js`](./api/index.js) serve the same Express app; set `DATABASE_URL` (and optional Supabase Storage env) only on the Vercel project. Leave those unset on Render so production Pages→Render stays unchanged until DNS cutover. SQL migrations live in [`supabase/migrations/`](./supabase/migrations/). Data copy: `npm run migrate:postgres` in `backend/`.
 
 ```bash
 cd backend
