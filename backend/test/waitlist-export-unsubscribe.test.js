@@ -68,8 +68,11 @@ describe('waitlist UTM, CSV export, unsubscribe', () => {
   let server;
   let baseUrl;
   let tmpDir;
+  let waitlistRouter;
 
   before(async () => {
+    process.env.WAITLIST_CHECK_MX = '0';
+    delete process.env.RESEND_API_KEY;
     tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'murallery-waitlist-export-'));
     process.env.SQLITE_PATH = path.join(tmpDir, 'test.sqlite');
     process.env.ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'admin@murallery.test';
@@ -87,7 +90,8 @@ describe('waitlist UTM, CSV export, unsubscribe', () => {
       })
     );
     app.use(mockAdmin);
-    app.use('/api/waitlist', createWaitlistRouter(db));
+    waitlistRouter = createWaitlistRouter(db);
+    app.use('/api/waitlist', waitlistRouter);
     app.get('/unsubscribe', createUnsubscribeHandler(db));
 
     server = http.createServer(app);
@@ -103,6 +107,7 @@ describe('waitlist UTM, CSV export, unsubscribe', () => {
 
   beforeEach(async () => {
     await db.prepare('DELETE FROM waitlist_emails').run();
+    if (waitlistRouter && waitlistRouter.signupLimiter) waitlistRouter.signupLimiter.reset();
   });
 
   it('stores optional utm fields on public signup', async () => {

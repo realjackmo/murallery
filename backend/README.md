@@ -132,7 +132,9 @@ See [`.env.example`](./.env.example). Required for a useful local run:
 | `BASE_URL` | e.g. `http://localhost:3000` — Google callback + `unsubscribe_url` in waitlist CSV (defaults to `http://localhost:3000`) |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Optional until you enable Google |
 | `CORS_ORIGINS` | Comma-separated origins for public waitlist POST (default `https://murallery.com,https://www.murallery.com`) |
-| `FORMSPREE_FORM_ID` | Live Formspree form ID (`mjywnowo`) — homepage also POSTs here |
+| `FORMSPREE_FORM_ID` | Optional Formspree form ID (`mjywnowo`) — server forwards new signups as backup |
+| `RESEND_API_KEY` | Resend API key for thank-you + owner notify. If unset, signup still succeeds (mail skipped + logged) |
+| `MAIL_FROM` | Resend `from` address, e.g. `Murallery <hello@murallery.com>` (domain must be verified in Resend) |
 | `SITE_URL` | Public site origin for brand/home links, unsubscribe page link, and blog asset URLs (default `https://murallery.com`) |
 | `SEED_ARTISTS` | Set `0` to skip artist CSV seed on boot |
 | `SEED_BLOG` | Set `0` to skip inserting missing Blog posts from `backend/seed/blog/` |
@@ -153,10 +155,12 @@ Google sign-in only succeeds for an **existing** admin email (or the bootstrap `
 
 ## Waitlist (public signup)
 
-The static homepage dual-posts on submit:
+Homepage form → `POST /api/waitlist` (same-origin on Vercel):
 
-1. Formspree (`https://formspree.io/f/mjywnowo`) with the original FormData UX
-2. `POST {BASE_URL}/api/waitlist` with `{ "email": "..." }` so admin **Waiting list / Emails** shows the row (`source=api`)
+1. **Validate** — client format check + server format / disposable / placeholder checks + DNS MX (or A) sanity. Honeypot `_gotcha` and per-IP rate limit apply.
+2. **Store** — insert into `waitlist_emails` (`source=api`) so **Admin → Waiting list** shows the email with **Added** date.
+3. **Thank-you email** — Resend HTTP API to the subscriber (includes unsubscribe link). Skipped (logged) when `RESEND_API_KEY` is unset; signup still returns success.
+4. **Optional** — owner notify to `ADMIN_EMAIL`; Formspree forward via `FORMSPREE_FORM_ID` (best-effort, never fails signup).
 
 Optional UTM attribution (unknown keys ignored; values truncated):
 
@@ -172,22 +176,19 @@ Optional UTM attribution (unknown keys ignored; values truncated):
 }
 ```
 
-Payloads without `utm` keep working. Duplicate emails stay deduped (`200` + `alreadyExists: true`; existing row unchanged). Each row gets a stable random `unsubscribe_token` (backfilled on migrate for older DBs).
+Payloads without `utm` keep working. Duplicate emails stay deduped (`200` + `alreadyExists: true`; existing row unchanged; no second thank-you). Each row gets a stable random `unsubscribe_token` (backfilled on migrate for older DBs).
 
-Either destination succeeding is enough for the success UX; a failure in one does not block the other. CORS allows `https://murallery.com` and
-`https://www.murallery.com` by default (`CORS_ORIGINS` overrides). Helmet
-`Cross-Origin-Resource-Policy` is `cross-origin` so the browser can read the JSON response.
+CORS allows `https://murallery.com` and `https://www.murallery.com` by default (`CORS_ORIGINS` overrides). Same-origin posts do not need CORS.
 
 ### Admin Email list CSV + unsubscribe
 
-- Admin UI: **Waiting list** shows Subscribed / Unsubscribed status.
+- Admin UI: **Waiting list** (`/admin/waitlist`) shows email, source, status, **Added** date, notes.
 - `GET /api/waitlist/export.csv` (admin session) — columns: `email`, `source`, `utm_source`, `utm_medium`, `utm_campaign`, `referrer`, `created_at`, `unsubscribed`, `unsubscribe_url`.
 - Optional `?exclude_unsubscribed=1` (also a checkbox in the admin toolbar).
-- `unsubscribe_url` is `{BASE_URL}/unsubscribe?token=...` (no outbound email provider yet).
-- Public `GET /unsubscribe?token=...` marks `unsubscribed=1` and renders a simple branded confirmation page.
+- `unsubscribe_url` is `{BASE_URL}/unsubscribe?token=...` (also embedded in the thank-you email).
+- Public `GET /unsubscribe?token=...` marks `unsubscribed=1` and renders a branded confirmation page.
 
 Admin can always create/edit/delete waitlist rows (sources: `manual`, `api`, `formspree`, `import`).
-Formspree ID `mjywnowo` remains the live Formspree endpoint (also in `FORMSPREE_FORM_ID`).
 
 ## Blog → public site
 
@@ -217,8 +218,23 @@ Repo-root `vercel.json` + `api/index.js` serve this Express app as a serverless 
 | `SUPABASE_STORAGE_BUCKET` | No | Default `uploads` |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | No | OAuth; redirect `{BASE_URL}/auth/google/callback` |
 | `CORS_ORIGINS` | No | Defaults include apex + www; same-origin requests do not need CORS |
+| `RESEND_API_KEY` | No* | Thank-you + owner notify via Resend. *Unset = skip mail, signup still OK |
+| `MAIL_FROM` | No | e.g. `Murallery <hello@murallery.com>` — verify domain in Resend + Cloudflare DNS |
+| `FORMSPREE_FORM_ID` | No | Optional backup forward (`mjywnowo`) |
 
 Schema: `../supabase/migrations/`. Copy data from SQLite: `npm run migrate:postgres` (needs `SQLITE_PATH` + `DATABASE_URL`). Local smoke: `node ../scripts/smoke-api-health.mjs`.
+
+### Resend DNS (Cloudflare for murallery.com)
+
+In Resend → Domains, add `murallery.com` (or a send subdomain), then create the records Resend shows. Typical Cloudflare entries (DNS only / grey cloud, not proxied):
+
+| Type | Name | Content (example — copy exact values from Resend) | Priority |
+| --- | --- | --- | --- |
+| MX | `send` | `feedback-smtp.<region>.amazonses.com` | 10 |
+| TXT | `send` | `v=spf1 include:amazonses.com ~all` | — |
+| TXT | `resend._domainkey` | DKIM `p=…` value from Resend | — |
+
+Optional: add a DMARC TXT at `_dmarc` if you do not already have one. Then set Vercel env `RESEND_API_KEY`, `MAIL_FROM=Murallery <hello@murallery.com>` (or your verified address), and ensure `ADMIN_EMAIL=realjackmo@gmail.com`.
 
 ### Local vs production
 
@@ -233,6 +249,6 @@ Schema: `../supabase/migrations/`. Copy data from SQLite: `npm run migrate:postg
 | --- | --- |
 | `npm start` | Run server (auto-seeds artists when table empty) |
 | `npm run dev` | Run with `--watch` |
-| `npm test` | Waitlist CORS, UTM, CSV export, and unsubscribe tests |
+| `npm test` | Waitlist signup/email, CORS, UTM, CSV export, and unsubscribe tests |
 | `npm run db:init` | Create/migrate DB + bootstrap admin + seed artists if empty, then exit |
 | `npm run import:artists` | Seed artists/works/photos from `data/*.csv` (no-op if not empty; `--force` replaces) |

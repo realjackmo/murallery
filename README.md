@@ -73,21 +73,21 @@ The Express app itself lives under `backend/`, served through `api/index.js` on 
 
 ## Waitlist signup
 
-The homepage form dual-posts on submit:
+Homepage form → same-origin `POST /api/waitlist`:
 
-1. **Formspree** — same UX as before (`https://formspree.io/f/mjywnowo`, form `action`)
-2. **Backend Email list** — JSON `POST` to `/api/waitlist` (`source=api` in admin). Optional `utm` object (`utm_source`, `utm_medium`, `utm_campaign`, `referrer`) is stored when present. Admin can export CSV (with `unsubscribe_url`) and visitors can opt out via `GET /unsubscribe?token=...` on the backend.
+1. Client + server email validation (format, disposable/placeholder rejection, MX sanity)
+2. On success, the form shows **Thank you — you're on the list.**
+3. Row stored in `waitlist_emails` and visible under **Admin → Waiting list** with date
+4. Thank-you email via Resend (`RESEND_API_KEY` + `MAIL_FROM`); skipped safely if the key is unset
+5. Optional: Formspree forward (`FORMSPREE_FORM_ID=mjywnowo`) and owner notify (`ADMIN_EMAIL`)
 
-Both fire together. If either succeeds, the visitor still sees the success message; only a total failure shows the error. Duplicate clicks are ignored while a submit is in flight.
+Honeypot + rate limit on the API. Unsubscribe: `GET /unsubscribe?token=...` (also linked from the thank-you email / CSV export).
 
 ```html
-<form id="waitlist" action="https://formspree.io/f/mjywnowo" method="POST">
+<form id="waitlist" action="/api/waitlist" method="POST">
 ```
 
-Overrides for local testing:
-
-- `window.MURALLERY_FORMSPREE_URL`
-- `window.MURALLERY_WAITLIST_URL` (e.g. `http://localhost:3000/api/waitlist`)
+Local override: `window.MURALLERY_WAITLIST_URL` (e.g. `http://localhost:3000/api/waitlist`).
 
 ## SEO, analytics & privacy (public site)
 
@@ -105,7 +105,7 @@ Overrides for local testing:
 
 **GA4 belongs in GTM.** The standalone GA4/`gtag.js` loader stays disabled while `GTM_CONTAINER_ID` is set (avoids double-counting). Configure the GA4 tag inside the GTM container.
 
-Cookie consent is remembered in `localStorage`. Waitlist submits push `waitlist_submit` / `waitlist_success` / `waitlist_error` to `dataLayer` when consented (for GTM triggers). Landing `utm_*` + referrer are stored in `sessionStorage` and sent as an optional `utm` object on the waitlist API JSON body (Formspree body unchanged).
+Cookie consent is remembered in `localStorage`. Waitlist submits push `waitlist_submit` / `waitlist_success` / `waitlist_error` to `dataLayer` when consented (for GTM triggers). Landing `utm_*` + referrer are stored in `sessionStorage` and sent as an optional `utm` object on the waitlist API JSON body.
 
 Footer social links render only from non-empty entries in `SOCIAL_LINKS` inside `js/site-config.js` (empty by default — no placeholder URLs).
 
@@ -114,6 +114,7 @@ Footer social links render only from non-empty entries in `SOCIAL_LINKS` inside 
 1. **GTM** — container ID is already `GTM-M6NQDDNB` in `js/site-config.js`; publish a GA4 tag (and any other tags) inside that container.
 2. **Google Search Console** DNS (or HTML) verification for `murallery.com`.
 3. **Social profile URLs** — fill `SOCIAL_LINKS` in `js/site-config.js` when ready (Instagram, X, etc.).
+4. **Resend** — create API key; verify `murallery.com` in Resend; add SPF/DKIM (and MX on `send`) in Cloudflare; set Vercel `RESEND_API_KEY` + `MAIL_FROM` (see `backend/README.md`).
 
 ## Brand assets
 
@@ -131,6 +132,7 @@ Footer social links render only from non-empty entries in `SOCIAL_LINKS` inside 
    - `DATABASE_URL` — Supabase Postgres **transaction pooler** (port **6543**)
    - `BASE_URL` / `SITE_URL` — `https://murallery.com`
    - `SESSION_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`
+   - Waitlist mail: `RESEND_API_KEY`, `MAIL_FROM` (e.g. `Murallery <hello@murallery.com>`); optional `FORMSPREE_FORM_ID=mjywnowo`
    - Optional: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_STORAGE_BUCKET`, Google OAuth keys
 3. Apply SQL in [`supabase/migrations/`](./supabase/migrations/) on the Supabase project (or via Supabase CLI).
 4. Domain: apex + `www` on the Vercel project; enable HTTPS.

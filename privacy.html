@@ -197,14 +197,13 @@
       </ul>
 
       <h2>Email waitlist</h2>
-      <p>When you join the waitlist, we store the email you submit so we can tell you when Murallery launches. That signup is sent to our own waitlist API and, for redundancy, to Formspree (a third-party form service).</p>
-      <p>We may also keep optional marketing context from your first landing visit — UTM parameters (<code>utm_source</code>, <code>utm_medium</code>, <code>utm_campaign</code>) and the HTTP referrer — so we can see which campaigns brought people to the list. That context lives in <code>sessionStorage</code> in your browser for the visit and is included with the waitlist API request when present.</p>
+      <p>When you join the waitlist, we store the email you submit in our database so we can tell you when Murallery launches, and we send a thank-you email to that address (via Resend). Optional marketing context from your first landing visit — UTM parameters (<code>utm_source</code>, <code>utm_medium</code>, <code>utm_campaign</code>) and the HTTP referrer — may be stored with the signup when present.</p>
 
       <h2>Formspree</h2>
-      <p>The homepage form still posts to Formspree so we have a backup inbox for waitlist emails. Formspree processes the email field under their own privacy terms. We do not change Formspree’s behavior for analytics fields.</p>
+      <p>As a backup inbox, our server may also forward new waitlist emails to Formspree (a third-party form service) under their privacy terms.</p>
 
       <h2>Unsubscribe</h2>
-      <p>To leave the email list, or to ask us to delete your address, email <a href="mailto:psss@murellary.com">psss@murellary.com</a> from the address you used to sign up. We will remove you.</p>
+      <p>Use the unsubscribe link in any waitlist email, or email <a href="mailto:psss@murellary.com">psss@murellary.com</a> from the address you used to sign up. We will remove you.</p>
 
       <h2>What we do not collect here</h2>
       <p>This public site does not require an account. Admin and internal artist tools live on a separate service and are not covered by this page’s crawlable sitemap.</p>

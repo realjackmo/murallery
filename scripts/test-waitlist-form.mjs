@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Contract checks for the homepage dual-submit waitlist form.
+ * Contract checks for the homepage waitlist form → POST /api/waitlist.
  * Run: node scripts/test-waitlist-form.mjs
  */
 import assert from 'node:assert/strict';
@@ -12,23 +12,25 @@ import { createRequire } from 'node:module';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 
-const FORMSPREE = 'https://formspree.io/f/mjywnowo';
 const WAITLIST = '/api/waitlist';
 
-assert.match(html, new RegExp(`action="${FORMSPREE.replace(/\./g, '\\.')}"`));
-assert.match(html, /DEFAULT_FORMSPREE_URL\s*=\s*"https:\/\/formspree\.io\/f\/mjywnowo"/);
+assert.match(html, /action="\/api\/waitlist"/);
 assert.match(html, /DEFAULT_WAITLIST_URL\s*=\s*"\/api\/waitlist"/);
-assert.match(html, /Promise\.allSettled\(\[postFormspree\(email\),\s*postWaitlist\(email\)\]\)/);
+assert.match(html, /postWaitlist\(email\)/);
+assert.doesNotMatch(html, /postFormspree/);
+assert.doesNotMatch(html, /Promise\.allSettled/);
 assert.match(html, /var submitting = false/);
 assert.match(html, /if \(submitting \|\| button\.disabled\) return/);
-assert.match(html, /results\.some\(function \(result\) \{\s*return result\.status === "fulfilled"/);
+assert.match(html, /Thank you — you're on the list\./);
+assert.match(html, /setStatus\([^)]*"ok"\)/);
+assert.match(html, /setStatus\([^)]*"error"\)/);
+assert.match(html, /form-status\.is-error/);
 assert.match(html, /track\("waitlist_submit"\)/);
 assert.match(html, /track\("waitlist_success"\)/);
 assert.match(html, /track\("waitlist_error"\)/);
 assert.match(html, /payload\.utm\s*=\s*utm/);
-assert.match(html, /Formspree body stays email/);
-assert.doesNotMatch(html, /action="\/api\/waitlist"/);
-assert.ok(html.includes(WAITLIST), 'waitlist API URL must still be present for the JSON POST');
+assert.match(html, /_gotcha/);
+assert.ok(html.includes(WAITLIST), 'waitlist API URL must be present');
 assert.doesNotMatch(html, /onrender\.com/);
 assert.ok(html.includes('src="/js/site-config.js"'), 'homepage must load site-config.js');
 assert.ok(html.includes('src="/js/gtm-boot.js"'), 'homepage must load gtm-boot.js');
@@ -62,4 +64,4 @@ const origins = parseAllowedOrigins();
 assert.ok(origins.includes('https://murallery.com'));
 assert.ok(origins.includes('https://www.murallery.com'));
 
-console.log('ok — Formspree + waitlist dual-submit contract, GTM hooks, and CORS defaults');
+console.log('ok — waitlist form → /api/waitlist contract, thank-you UX, GTM hooks, CORS defaults');

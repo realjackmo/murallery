@@ -227,6 +227,8 @@
       font-weight:500;
       color:var(--ink);
     }
+    .form-status.is-ok{color:var(--ink)}
+    .form-status.is-error{color:#8B1E1E}
 
     /* What it is */
     .what{
@@ -344,7 +346,7 @@
         <p class="tagline">The city is the gallery.</p>
         <p class="lede">A map of murals and graffiti, with the stories and the artists behind every wall. Leave your email and we'll tell you when it's live.</p>
 
-        <form id="waitlist" action="https://formspree.io/f/mjywnowo" method="POST" novalidate>
+        <form id="waitlist" action="/api/waitlist" method="POST" novalidate>
           <label class="sr-only" for="email">Email</label>
           <input id="email" type="email" name="email" autocomplete="email" required placeholder="you@email.com">
           <input type="text" name="_gotcha" tabindex="-1" autocomplete="off" aria-hidden="true">
@@ -413,30 +415,33 @@
       var button = form.querySelector('button[type="submit"]');
       var emailInput = form.querySelector('input[name="email"]');
       var honeypot = form.querySelector('input[name="_gotcha"]');
-      var DEFAULT_FORMSPREE_URL = "https://formspree.io/f/mjywnowo";
       var DEFAULT_WAITLIST_URL = "/api/waitlist";
       var submitting = false;
 
-      function formspreeUrl() {
-        return (
-          (window.MURALLERY_FORMSPREE_URL || form.getAttribute("action") || "").trim() ||
-          DEFAULT_FORMSPREE_URL
-        );
-      }
-
       function waitlistUrl() {
         return (
-          (window.MURALLERY_WAITLIST_URL || "").trim() ||
+          (window.MURALLERY_WAITLIST_URL || form.getAttribute("action") || "").trim() ||
           DEFAULT_WAITLIST_URL
         );
       }
 
-      function setStatus(message) {
+      function setStatus(message, kind) {
         statusEl.textContent = message || "";
+        statusEl.classList.remove("is-ok", "is-error");
+        if (kind === "ok") statusEl.classList.add("is-ok");
+        if (kind === "error") statusEl.classList.add("is-error");
       }
 
       function isValidEmail(value) {
-        return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value).trim());
+        var email = String(value || "").trim();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return false;
+        if (email.length > 254) return false;
+        var at = email.lastIndexOf("@");
+        var domain = email.slice(at + 1);
+        if (!domain || domain.indexOf(".") < 1) return false;
+        var tld = domain.slice(domain.lastIndexOf(".") + 1);
+        if (!/^[A-Za-z]{2,24}$/.test(tld)) return false;
+        return true;
       }
 
       function track(name, params) {
@@ -452,22 +457,8 @@
         return null;
       }
 
-      function postFormspree(email) {
-        // Formspree body stays email (+ honeypot) only — no UTM extras.
-        var body = new FormData(form);
-        body.set("email", email);
-        return fetch(formspreeUrl(), {
-          method: "POST",
-          headers: { Accept: "application/json" },
-          body: body
-        }).then(function (response) {
-          if (!response.ok) throw new Error("Formspree request failed");
-          return response;
-        });
-      }
-
       function postWaitlist(email) {
-        var payload = { email: email };
+        var payload = { email: email, _gotcha: honeypot ? honeypot.value : "" };
         var utm = utmPayload();
         if (utm && typeof utm === "object") {
           payload.utm = utm;
@@ -482,10 +473,12 @@
         }).then(function (response) {
           if (!response.ok) {
             return response.json().catch(function () { return {}; }).then(function (body) {
-              throw new Error((body && body.error) || "Waitlist request failed");
+              var err = new Error((body && body.error) || "Waitlist request failed");
+              err.status = response.status;
+              throw err;
             });
           }
-          return response;
+          return response.json().catch(function () { return { ok: true }; });
         });
       }
 
@@ -496,14 +489,14 @@
         // Silent discard for bots filling the hidden field
         if (honeypot && honeypot.value) {
           form.reset();
-          setStatus("You're on the list. See you on the streets.");
+          setStatus("Thank you — you're on the list.", "ok");
           return;
         }
 
         var email = emailInput.value.trim();
 
         if (!isValidEmail(email)) {
-          setStatus("Please enter a valid email.");
+          setStatus("Please enter a valid email.", "error");
           emailInput.focus();
           return;
         }
@@ -513,20 +506,18 @@
         setStatus("");
         track("waitlist_submit");
 
-        // Fire Formspree + backend waitlist together. One success is enough for UX.
-        Promise.allSettled([postFormspree(email), postWaitlist(email)])
-          .then(function (results) {
-            var anyOk = results.some(function (result) {
-              return result.status === "fulfilled";
-            });
-            if (anyOk) {
-              track("waitlist_success");
-              form.reset();
-              setStatus("You're on the list. See you on the streets.");
-              return;
-            }
+        postWaitlist(email)
+          .then(function () {
+            track("waitlist_success");
+            form.reset();
+            setStatus("Thank you — you're on the list.", "ok");
+          })
+          .catch(function (err) {
             track("waitlist_error");
-            setStatus("Something went wrong. Try again in a moment.");
+            setStatus(
+              (err && err.message) || "Something went wrong. Try again in a moment.",
+              "error"
+            );
           })
           .finally(function () {
             submitting = false;
