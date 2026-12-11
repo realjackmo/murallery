@@ -1,0 +1,32 @@
+{
+  "name": "murallery",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Murallery site + Express API (Vercel). Backend-local scripts still use backend/package.json (Render).",
+  "engines": {
+    "node": "22.x"
+  },
+  "scripts": {
+    "start": "npm start --prefix backend",
+    "test": "npm test --prefix backend"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.49.1",
+    "bcrypt": "^5.1.1",
+    "connect-pg-simple": "^10.0.0",
+    "cookie-parser": "^1.4.7",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "express-session": "^1.18.1",
+    "helmet": "^8.0.0",
+    "multer": "^2.5.0",
+    "passport": "^0.7.0",
+    "passport-google-oauth20": "^2.0.0",
+    "passport-local": "^1.0.0",
+    "pg": "^8.13.1"
+  },
+  "optionalDependencies": {
+    "better-sqlite3": "^11.7.0",
+    "connect-sqlite3": "^0.9.15"
+  }
+}

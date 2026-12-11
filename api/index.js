@@ -2,11 +2,15 @@
 
 /**
  * Vercel serverless entry — exports the Express app.
- * Static Pages/Render stay unchanged until DATABASE_URL (+ DNS) cutover.
+ * Env vars are injected by Vercel; dotenv is only for local `node` / `vercel dev`.
  */
 const path = require('path');
 
-require('dotenv').config({ path: path.join(__dirname, '..', 'backend', '.env') });
+try {
+  require('dotenv').config({ path: path.join(__dirname, '..', 'backend', '.env') });
+} catch (_err) {
+  // Optional when root node_modules are present; Vercel sets process.env directly.
+}
 
 const { createApp } = require('../backend/src/app');
 

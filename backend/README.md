@@ -202,16 +202,18 @@ Posts live in SQLite. Published posts power the GitHub Pages blog via `/api/blog
 
 ## Vercel + Supabase (feature-flagged)
 
-Until cutover, **leave `DATABASE_URL` unset on Render** so SQLite keeps working. Vercel uses repo-root `vercel.json` + `api/index.js` (Express via serverless). Activate Postgres/Storage only with env on the Vercel project:
+Until cutover, **leave `DATABASE_URL` unset on Render** so SQLite keeps working. Vercel installs **repo-root** `package.json` (Node 22) so `api/index.js` can resolve `dotenv` and the Express stack; `better-sqlite3` / `connect-sqlite3` are optional and only loaded when `DATABASE_URL` is unset. `vercel.json` sets `includeFiles` for `backend/**` + migrations, and rewrites `/artists`, `/admin`, `/css/*`, `/js/*`, `/img/*` to the function (static `public/` files still win when present).
+
+Activate Postgres/Storage only with env on the Vercel project:
 
 | Variable | Purpose |
 | --- | --- |
-| `DATABASE_URL` | Supabase Postgres (enables Postgres mode + `connect-pg-simple` sessions) |
-| `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY` | Admin image uploads → Storage (optional; disk `/uploads` otherwise) |
+| `DATABASE_URL` | Supabase Postgres pooler (port **6543** preferred). Enables Postgres + `connect-pg-simple` on the shared `session` table (TLS on by default for Supabase/Vercel; `PG_SSL=0` for local non-TLS) |
+| `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY` | Admin image uploads → Storage at `artists/*` and `works/*` (optional; disk `/uploads` otherwise) |
 | `SUPABASE_STORAGE_BUCKET` | Default `uploads` |
 | `BASE_URL` / `SITE_URL` | After cutover: `https://murallery.com` |
 
-Schema: `../supabase/migrations/`. Copy data: `npm run migrate:postgres` (needs `SQLITE_PATH` + `DATABASE_URL`). Plan doc lives in the project store (`docs/vercel-supabase-migration-plan.md`).
+Schema: `../supabase/migrations/`. Copy data: `npm run migrate:postgres` (needs `SQLITE_PATH` + `DATABASE_URL`). Local smoke: `node scripts/smoke-api-health.mjs`. Plan doc lives in the project store (`docs/vercel-supabase-migration-plan.md`).
 
 ## Deploy on Render (free web service)
 
