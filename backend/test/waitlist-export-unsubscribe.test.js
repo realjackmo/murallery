@@ -68,13 +68,16 @@ describe('waitlist UTM, CSV export, unsubscribe', () => {
   let server;
   let baseUrl;
   let tmpDir;
+  let waitlistRouter;
 
   before(async () => {
+    process.env.WAITLIST_CHECK_MX = '0';
+    delete process.env.RESEND_API_KEY;
     tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'murallery-waitlist-export-'));
     process.env.SQLITE_PATH = path.join(tmpDir, 'test.sqlite');
     process.env.ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'admin@murallery.test';
     process.env.ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'test-admin-password-123';
-    process.env.BASE_URL = 'https://murallery-j0sv.onrender.com';
+    process.env.BASE_URL = 'https://murallery.com';
     db = await createDb({ seedArtists: false, seedBlog: false });
 
     const app = express();
@@ -87,7 +90,8 @@ describe('waitlist UTM, CSV export, unsubscribe', () => {
       })
     );
     app.use(mockAdmin);
-    app.use('/api/waitlist', createWaitlistRouter(db));
+    waitlistRouter = createWaitlistRouter(db);
+    app.use('/api/waitlist', waitlistRouter);
     app.get('/unsubscribe', createUnsubscribeHandler(db));
 
     server = http.createServer(app);
@@ -103,6 +107,7 @@ describe('waitlist UTM, CSV export, unsubscribe', () => {
 
   beforeEach(async () => {
     await db.prepare('DELETE FROM waitlist_emails').run();
+    if (waitlistRouter && waitlistRouter.signupLimiter) waitlistRouter.signupLimiter.reset();
   });
 
   it('stores optional utm fields on public signup', async () => {
@@ -212,7 +217,7 @@ describe('waitlist UTM, CSV export, unsubscribe', () => {
     assert.match(lines[1], new RegExp(`^${email},api,ads,cpc,q1,`));
     assert.match(
       lines[1],
-      /https:\/\/murallery-j0sv\.onrender\.com\/unsubscribe\?token=[a-f0-9]+/
+      /https:\/\/murallery\.com\/unsubscribe\?token=[a-f0-9]+/
     );
     assert.match(lines[1], /,0,https:/);
   });

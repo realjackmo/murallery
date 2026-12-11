@@ -4,8 +4,10 @@ const express = require('express');
 const { requireAdmin } = require('../middleware/requireAuth');
 const { toCsv } = require('../lib/csv');
 const { generateUnsubscribeToken } = require('../db');
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const { validateWaitlistEmail, normalizeEmail, EMAIL_RE } = require('../lib/emailValidate');
+const { createRateLimiter, clientIp } = require('../lib/rateLimit');
+const { forwardToFormspree } = require('../lib/formspree');
+const { sendWaitlistEmails } = require('../lib/mail');
 
 const UTM_MAX = {
   utm_source: 200,
@@ -14,15 +16,17 @@ const UTM_MAX = {
   referrer: 500,
 };
 
+function shouldCheckMx() {
+  if (process.env.WAITLIST_CHECK_MX === '0') return false;
+  if (process.env.WAITLIST_CHECK_MX === '1') return true;
+  return process.env.NODE_ENV !== 'test';
+}
+
 const WAITLIST_LIST_COLUMNS = `
   id, email, source, notes, created_at,
   utm_source, utm_medium, utm_campaign, referrer,
   unsubscribed, unsubscribed_at, unsubscribe_token
 `;
-
-function normalizeEmail(value) {
-  return String(value || '').trim().toLowerCase();
-}
 
 function truncateField(value, maxLen) {
   if (value == null) return null;
@@ -144,46 +148,96 @@ function renderUnsubscribePage({ title, heading, message, ok }) {
 </html>`;
 }
 
-function createWaitlistRouter(db) {
+function createWaitlistRouter(db, options = {}) {
   const router = express.Router();
+  const signupLimiter =
+    options.rateLimiter || createRateLimiter({ windowMs: 15 * 60 * 1000, max: 20 });
+  // Expose for tests that need to reset / inspect this router instance
+  router.signupLimiter = signupLimiter;
 
-  // Public signup endpoint — static site can point here when backend is live
+  // Public signup — homepage POSTs here (validate → store → thank-you email)
   router.post('/', async (req, res, next) => {
-    const email = normalizeEmail(req.body && req.body.email);
-    if (!EMAIL_RE.test(email)) {
-      return res.status(400).json({ error: 'A valid email is required.' });
-    }
-
-    const utm = extractUtmFields(req.body);
-    const token = generateUnsubscribeToken();
-
     try {
-      const info =  await db
-      .prepare(
-          `INSERT INTO waitlist_emails
-             (email, source, notes, utm_source, utm_medium, utm_campaign, referrer, unsubscribe_token)
-           VALUES (?, 'api', ?, ?, ?, ?, ?, ?)`
-        )
-        .run(
-          email,
-          (req.body && req.body.notes) || null,
-          utm.utm_source,
-          utm.utm_medium,
-          utm.utm_campaign,
-          utm.referrer,
-          token
-        );
+      // Honeypot: bots that fill hidden `_gotcha` get a fake success (no store / no mail)
+      const gotcha = req.body && (req.body._gotcha || req.body.gotcha);
+      if (typeof gotcha === 'string' && gotcha.trim()) {
+        return res.status(200).json({ ok: true });
+      }
 
-      return res.status(201).json({
-        ok: true,
-        id: info.lastInsertRowid,
-        email,
+      const limit = signupLimiter.check(clientIp(req));
+      if (!limit.allowed) {
+        res.setHeader('Retry-After', String(limit.retryAfterSec));
+        return res.status(429).json({ error: 'Too many signups from this network. Try again later.' });
+      }
+
+      const validated = await validateWaitlistEmail(req.body && req.body.email, {
+        checkMx: shouldCheckMx(),
       });
-    } catch (err) {
-      if (String(err.message).includes('UNIQUE')) {
+      if (!validated.ok) {
+        return res.status(400).json({ error: validated.error });
+      }
+      const email = validated.email;
+
+      const utm = extractUtmFields(req.body);
+      const token = generateUnsubscribeToken();
+
+      let id = null;
+      let alreadyExists = false;
+
+      try {
+        const info = await db
+          .prepare(
+            `INSERT INTO waitlist_emails
+               (email, source, notes, utm_source, utm_medium, utm_campaign, referrer, unsubscribe_token)
+             VALUES (?, 'api', ?, ?, ?, ?, ?, ?)`
+          )
+          .run(
+            email,
+            (req.body && req.body.notes) || null,
+            utm.utm_source,
+            utm.utm_medium,
+            utm.utm_campaign,
+            utm.referrer,
+            token
+          );
+        id = info.lastInsertRowid;
+      } catch (err) {
+        if (String(err.message).includes('UNIQUE')) {
+          alreadyExists = true;
+        } else {
+          throw err;
+        }
+      }
+
+      let unsubscribeToken = token;
+      if (alreadyExists) {
+        const existing = await db
+          .prepare(`SELECT id, unsubscribe_token FROM waitlist_emails WHERE email = ?`)
+          .get(email);
+        id = existing && existing.id;
+        unsubscribeToken = (existing && existing.unsubscribe_token) || token;
+      }
+
+      // Thank-you (and optional owner notify) via Resend — never fail the signup
+      await sendWaitlistEmails({
+        email,
+        unsubscribeToken,
+        utm,
+        alreadyExists,
+        notifyOwner: true,
+      });
+
+      // Optional Formspree mirror — best-effort only
+      if (!alreadyExists) {
+        await forwardToFormspree(email);
+      }
+
+      if (alreadyExists) {
         return res.status(200).json({ ok: true, email, alreadyExists: true });
       }
-      throw err;
+      return res.status(201).json({ ok: true, id, email });
+    } catch (err) {
+      return next(err);
     }
   });
 
@@ -403,4 +457,5 @@ module.exports = {
   backendBaseUrl,
   unsubscribeUrlForToken,
   UTM_MAX,
+  createRateLimiter,
 };

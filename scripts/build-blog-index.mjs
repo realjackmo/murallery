@@ -2,7 +2,7 @@
 /*
   Legacy helper kept for CI compatibility.
 
-  The public Blog index and post pages now load from the Render API
+  The public Blog index and post pages now load from the same-origin API
   (see js/blog-index.js / js/blog-post.js). Static post cards are no longer
   generated. This script only verifies the dynamic markers exist.
 

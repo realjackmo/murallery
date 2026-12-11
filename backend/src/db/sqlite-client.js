@@ -5,7 +5,7 @@ const path = require('path');
 const { normalizeParams } = require('./sql');
 
 function resolveSqlitePath() {
-  // Vercel filesystem is read-only except /tmp; keep Render/local defaults otherwise.
+  // Vercel filesystem is read-only except /tmp; keep local defaults otherwise.
   const configured =
     process.env.SQLITE_PATH ||
     (process.env.VERCEL ? '/tmp/murallery.sqlite' : './data/murallery.sqlite');

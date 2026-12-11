@@ -2,7 +2,7 @@
   "name": "murallery",
   "version": "1.0.0",
   "private": true,
-  "description": "Murallery site + Express API (Vercel). Backend-local scripts still use backend/package.json (Render).",
+  "description": "Murallery site + Express API on Vercel + Supabase. Backend-local scripts still use backend/package.json.",
   "engines": {
     "node": "22.x"
   },

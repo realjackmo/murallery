@@ -1,6 +1,6 @@
 # Murallery backend (auth + admin)
 
-Node/Express API and admin UI for Murallery. The marketing site stays static on **GitHub Pages** (`murallery.com`); this app does **not** run on Pages. Run it locally (or host it on any Node host) under this `backend/` folder.
+Node/Express API and admin UI for Murallery. Production runs on **Vercel** (same project as the static site via repo-root `api/index.js` + `vercel.json`) with **Supabase** Postgres. Run it locally under this `backend/` folder with SQLite or a local Postgres URL.
 
 ## What it does
 
@@ -13,7 +13,7 @@ Node/Express API and admin UI for Murallery. The marketing site stays static on 
 - **Public waitlist signup** — `POST /api/waitlist` with `{ "email": "..." }` and optional `{ "utm": { "utm_source", "utm_medium", "utm_campaign", "referrer" } }`
 - **Public unsubscribe** — `GET /unsubscribe?token=...` marks the row unsubscribed and shows a confirmation page (no outbound email yet; tokens appear in CSV export)
 - **Public blog JSON** — `GET /api/blog/public` (list + excerpts) and `GET /api/blog/public/:slug` (full published post; 404 if draft/missing). Short cache headers. CORS + CORP already allow `https://murallery.com`.
-- **Blog sitemap** — `GET /sitemap-blog.xml` (and `/api/blog/sitemap.xml`) lists only published post URLs for the Pages post viewer (`/blog/post/?slug=…`)
+- **Blog sitemap** — `GET /sitemap-blog.xml` (and `/api/blog/sitemap.xml`) lists only published post URLs for the public post viewer (`/blog/post/?slug=…`)
 - **Artists JSON** — `/api/artists/public` and `/api/artists/public/:slug` (HTML artist pages require admin login; not linked from public Home/Blog chrome)
 
 ## Stack
@@ -34,7 +34,7 @@ Node/Express API and admin UI for Murallery. The marketing site stays static on 
 | `works` | Mural/work pins (`artist_id`, optional `external_id`, `name`, `year`, `type`, `country`, `city`, `address`, `lat`, `lng`, `coords_precision`, `status`, `about`, `note`, `source_url`) |
 | `work_photos` | Photos for a work (`work_id`, `url`, `credit`, `source_url`, `source_name`, `alt`, `sort_order`) |
 
-Sessions are stored in a separate `sessions.sqlite` next to the app DB. Uploaded artist/work pictures live under `data/uploads/` (or next to `SQLITE_PATH`) and are served at `/uploads/...`. Bundled public photos live under `src/public/img/artists/` and `src/public/img/works/` so they survive Render redeploys (never seed into `/uploads`).
+Sessions are stored in a separate `sessions.sqlite` next to the app DB (or the shared `session` table on Postgres). Uploaded artist/work pictures live under `data/uploads/` (or next to `SQLITE_PATH`) and are served at `/uploads/...`, or in Supabase Storage when configured. Bundled public photos live under `src/public/img/artists/` and `src/public/img/works/` (never seed into `/uploads`).
 
 ## Artists works CSV import
 
@@ -66,7 +66,7 @@ On boot, if the `artists` table is **empty**, the server seeds from:
 - [`data/works.csv`](./data/works.csv) — 135 works (skip with `SEED_WORKS=0`)
 - [`data/work_photos.csv`](./data/work_photos.csv) — 24 work photos
 
-This is intentional for Render free tier: ephemeral SQLite resets still recreate the admin `/artists` roster.
+This keeps a durable default roster for empty databases (local SQLite or a fresh Postgres).
 
 | Artists CSV column | DB field |
 | --- | --- |
@@ -80,9 +80,9 @@ This is intentional for Render free tier: ephemeral SQLite resets still recreate
 
 ### Blog seed (static Blog → admin)
 
-On boot, any `backend/seed/blog/<slug>/index.html` post that is **missing** from `blog_posts` is inserted. Folders starting with `_` are skipped. Posts with `<meta name="robots" content="noindex">` seed as **unpublished** (`published=0`) so a free-tier `/tmp` SQLite wipe cannot re-publish drafts. Other posts seed as published. Existing slugs are never overwritten (admin edits win until the DB is wiped). Disable with `SEED_BLOG=0`. Optional `BLOG_SEED_DIR` / `SITE_URL` for path and asset rewriting (relative `src`/`href` become `{SITE_URL}/blog/<slug>/…`, so keep public images under Pages `blog/<slug>/images/`).
+On boot, any `backend/seed/blog/<slug>/index.html` post that is **missing** from `blog_posts` is inserted. Folders starting with `_` are skipped. Posts with `<meta name="robots" content="noindex">` seed as **unpublished** (`published=0`) so an empty DB cannot re-publish drafts. Other posts seed as published. Existing slugs are never overwritten (admin edits win). Disable with `SEED_BLOG=0`. Optional `BLOG_SEED_DIR` / `SITE_URL` for path and asset rewriting (relative `src`/`href` become `{SITE_URL}/blog/<slug>/…`, so keep public images under `blog/<slug>/images/`).
 
-The public murallery.com Blog is still GitHub Pages static HTML — admin unpublish alone does not remove a Pages post; draft or delete the static folder and rebuild `blog/index.html` + `sitemap.xml`.
+The public murallery.com Blog index and post pages are API-driven; publish/unpublish in admin is enough (no static rebuild).
 
 Disable artist seed with `SEED_ARTISTS=0`. Manual CLI:
 
@@ -91,15 +91,15 @@ npm run import:artists
 npm run import:artists -- --force   # wipe artists+works+photos and re-import
 ```
 
-### Admin CSV export (durable edits)
+### Admin CSV export
 
-On Render’s free tier the database resets on redeploy. After editing in Admin, download and commit the CSVs:
+After editing in Admin, you can download and commit CSVs as a backup / seed source:
 
 - `GET /api/artists/export/artists.csv`
 - `GET /api/artists/export/works.csv`
 - `GET /api/artists/export/work_photos.csv`
 
-Buttons live in **Admin → Artists**. Workflow: edit → download → commit under `backend/data/` → next deploy seeds from them.
+Buttons live in **Admin → Artists**. Workflow: edit → download → commit under `backend/data/` when you want the seed CSVs to match production.
 
 ## Quick start
 
@@ -132,13 +132,15 @@ See [`.env.example`](./.env.example). Required for a useful local run:
 | `BASE_URL` | e.g. `http://localhost:3000` — Google callback + `unsubscribe_url` in waitlist CSV (defaults to `http://localhost:3000`) |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Optional until you enable Google |
 | `CORS_ORIGINS` | Comma-separated origins for public waitlist POST (default `https://murallery.com,https://www.murallery.com`) |
-| `FORMSPREE_FORM_ID` | Live Formspree form ID (`mjywnowo`) — homepage also POSTs here |
+| `FORMSPREE_FORM_ID` | Optional Formspree form ID (`mjywnowo`) — server forwards new signups as backup |
+| `RESEND_API_KEY` | Resend API key for thank-you + owner notify. If unset, signup still succeeds (mail skipped + logged) |
+| `MAIL_FROM` | Resend `from` address, e.g. `Murallery <hello@murallery.com>` (domain must be verified in Resend) |
 | `SITE_URL` | Public site origin for brand/home links, unsubscribe page link, and blog asset URLs (default `https://murallery.com`) |
 | `SEED_ARTISTS` | Set `0` to skip artist CSV seed on boot |
 | `SEED_BLOG` | Set `0` to skip inserting missing Blog posts from `backend/seed/blog/` |
 | `BLOG_SEED_DIR` | Optional override path to the seed HTML tree |
 | `SEED_WORKS` | Set `0` to seed artists only (skip works + photos) |
-| `DATABASE_URL` | Placeholder for a future Postgres move — unused while on SQLite |
+| `DATABASE_URL` | Supabase/Postgres URL — when set, activates Postgres mode (required on Vercel production) |
 
 ### Google OAuth (Jack must fill in)
 
@@ -153,10 +155,12 @@ Google sign-in only succeeds for an **existing** admin email (or the bootstrap `
 
 ## Waitlist (public signup)
 
-The static homepage dual-posts on submit:
+Homepage form → `POST /api/waitlist` (same-origin on Vercel):
 
-1. Formspree (`https://formspree.io/f/mjywnowo`) with the original FormData UX
-2. `POST {BASE_URL}/api/waitlist` with `{ "email": "..." }` so admin **Waiting list / Emails** shows the row (`source=api`)
+1. **Validate** — client format check + server format / disposable / placeholder checks + DNS MX (or A) sanity. Honeypot `_gotcha` and per-IP rate limit apply.
+2. **Store** — insert into `waitlist_emails` (`source=api`) so **Admin → Waiting list** shows the email with **Added** date.
+3. **Thank-you email** — Resend HTTP API to the subscriber (includes unsubscribe link). Skipped (logged) when `RESEND_API_KEY` is unset; signup still returns success.
+4. **Optional** — owner notify to `ADMIN_EMAIL`; Formspree forward via `FORMSPREE_FORM_ID` (best-effort, never fails signup).
 
 Optional UTM attribution (unknown keys ignored; values truncated):
 
@@ -172,26 +176,23 @@ Optional UTM attribution (unknown keys ignored; values truncated):
 }
 ```
 
-Payloads without `utm` keep working. Duplicate emails stay deduped (`200` + `alreadyExists: true`; existing row unchanged). Each row gets a stable random `unsubscribe_token` (backfilled on migrate for older DBs).
+Payloads without `utm` keep working. Duplicate emails stay deduped (`200` + `alreadyExists: true`; existing row unchanged; no second thank-you). Each row gets a stable random `unsubscribe_token` (backfilled on migrate for older DBs).
 
-Either destination succeeding is enough for the success UX; a failure in one does not block the other. CORS allows `https://murallery.com` and
-`https://www.murallery.com` by default (`CORS_ORIGINS` overrides). Helmet
-`Cross-Origin-Resource-Policy` is `cross-origin` so the browser can read the JSON response.
+CORS allows `https://murallery.com` and `https://www.murallery.com` by default (`CORS_ORIGINS` overrides). Same-origin posts do not need CORS.
 
 ### Admin Email list CSV + unsubscribe
 
-- Admin UI: **Waiting list** shows Subscribed / Unsubscribed status.
+- Admin UI: **Waiting list** (`/admin/waitlist`) shows email, source, status, **Added** date, notes.
 - `GET /api/waitlist/export.csv` (admin session) — columns: `email`, `source`, `utm_source`, `utm_medium`, `utm_campaign`, `referrer`, `created_at`, `unsubscribed`, `unsubscribe_url`.
 - Optional `?exclude_unsubscribed=1` (also a checkbox in the admin toolbar).
-- `unsubscribe_url` is `{BASE_URL}/unsubscribe?token=...` (no outbound email provider yet).
-- Public `GET /unsubscribe?token=...` marks `unsubscribed=1` and renders a simple branded confirmation page.
+- `unsubscribe_url` is `{BASE_URL}/unsubscribe?token=...` (also embedded in the thank-you email).
+- Public `GET /unsubscribe?token=...` marks `unsubscribed=1` and renders a branded confirmation page.
 
 Admin can always create/edit/delete waitlist rows (sources: `manual`, `api`, `formspree`, `import`).
-Formspree ID `mjywnowo` remains the live Formspree endpoint (also in `FORMSPREE_FORM_ID`).
 
-## Blog → static site
+## Blog → public site
 
-Posts live in SQLite. Published posts power the GitHub Pages blog via `/api/blog/public` and `/api/blog/public/:slug` (and `/sitemap-blog.xml`). No static HTML export step — publish/unpublish in admin is enough after this backend is deployed.
+Posts live in the database (SQLite locally, Supabase Postgres in production). Published posts power the public blog via `/api/blog/public` and `/api/blog/public/:slug` (and `/sitemap-blog.xml`). No static HTML export step — publish/unpublish in admin is enough.
 
 ## Security notes
 
@@ -200,82 +201,47 @@ Posts live in SQLite. Published posts power the GitHub Pages blog via `/api/blog
 - Production requires a strong `SESSION_SECRET` and `NODE_ENV=production` (enables secure cookies).
 - Protect the host with HTTPS in production so OAuth and cookies stay safe.
 
-## Vercel + Supabase (feature-flagged)
+## Deploy on Vercel + Supabase
 
-Until cutover, **leave `DATABASE_URL` unset on Render** so SQLite keeps working. Vercel installs **repo-root** `package.json` (Node 22) so `api/index.js` can resolve `dotenv` and the Express stack; `better-sqlite3` / `connect-sqlite3` are optional and only loaded when `DATABASE_URL` is unset. `vercel.json` sets `includeFiles` for `backend/**` + migrations, and rewrites `/artists`, `/admin`, `/css/*`, `/js/*`, `/img/*` to the function (static `public/` files still win when present).
+Repo-root `vercel.json` + `api/index.js` serve this Express app as a serverless function beside the static site. Vercel installs **repo-root** `package.json` (Node 22); `better-sqlite3` / `connect-sqlite3` are optional and only loaded when `DATABASE_URL` is unset. `vercel.json` sets `includeFiles` for `backend/**` + migrations, and rewrites `/artists`, `/admin`, `/css/*`, `/js/*`, `/img/*` to the function (static `public/` files still win when present).
 
-Activate Postgres/Storage only with env on the Vercel project:
+### Production environment checklist
 
-| Variable | Purpose |
-| --- | --- |
-| `DATABASE_URL` | Supabase Postgres pooler (port **6543** preferred). Enables Postgres + `connect-pg-simple` on the shared `session` table (TLS on by default for Supabase/Vercel; `PG_SSL=0` for local non-TLS) |
-| `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY` | Admin image uploads → Storage at `artists/*` and `works/*` (optional; disk `/uploads` otherwise) |
-| `SUPABASE_STORAGE_BUCKET` | Default `uploads` |
-| `BASE_URL` / `SITE_URL` | After cutover: `https://murallery.com` |
-
-Schema: `../supabase/migrations/`. Copy data: `npm run migrate:postgres` (needs `SQLITE_PATH` + `DATABASE_URL`). Local smoke: `node scripts/smoke-api-health.mjs`. Plan doc lives in the project store (`docs/vercel-supabase-migration-plan.md`).
-
-## Deploy on Render (free web service)
-
-Repo-root [`render.yaml`](../render.yaml) defines a Blueprint for a free Node web service:
-
-| Setting | Value |
-| --- | --- |
-| Service name | `murallery-admin` |
-| Runtime | Node **`22.22.0`** (`NODE_VERSION` + `engines.node`) |
-| Plan | `free` |
-| Root directory | `backend` |
-| Build | `npm install` |
-| Start | `npm start` |
-| Health check | `GET /health` |
-| Live URL | `https://murallery-j0sv.onrender.com` |
-
-### SQLite on free tier (ephemeral)
-
-Free Render instances have **no persistent disk**. The Blueprint sets `SQLITE_PATH=/tmp/murallery.sqlite` so the app can write. Sessions live in `sessions.sqlite` next to that path.
-
-**Expect data loss** when the service redeploys, restarts, or the free instance recycles. Waitlist rows, blog drafts, and sessions may reset. That is acceptable for an early free setup; a paid disk or Postgres can come later.
-
-Free web services also **spin down after ~15 minutes idle** and cold-start on the next request.
-
-### Render environment checklist
-
-Set these on the service (Blueprint fills non-secret defaults; secrets are Dashboard-only — never commit them):
-
-| Variable | Required | Source / example |
+| Variable | Required | Purpose |
 | --- | --- | --- |
-| `NODE_VERSION` | Yes | Blueprint: `22.22.0` (also pin in Dashboard if Blueprint did not apply) |
-| `NODE_ENV` | Yes | Blueprint: `production` |
-| `SQLITE_PATH` | Yes | Blueprint: `/tmp/murallery.sqlite` |
-| `BASE_URL` | Yes | **Must be** `https://murallery-j0sv.onrender.com` in Render Dashboard (then redeploy once) |
-| `SESSION_SECRET` | Yes | Dashboard — long random string (prod refuses the weak default) |
-| `ADMIN_EMAIL` | Yes | Dashboard — bootstrap admin email (first boot only) |
-| `ADMIN_PASSWORD` | Yes | Dashboard — strong bootstrap password |
-| `GOOGLE_CLIENT_ID` | No | Dashboard — OAuth web client |
-| `GOOGLE_CLIENT_SECRET` | No | Dashboard — OAuth secret; redirect `{BASE_URL}/auth/google/callback` |
-| `PORT` | Auto | Set by Render — do not override |
+| `DATABASE_URL` | Yes (prod) | Supabase Postgres **transaction pooler** (port **6543**). Enables Postgres + `connect-pg-simple` on the shared `session` table |
+| `BASE_URL` | Yes | `https://murallery.com` — OAuth callback + waitlist `unsubscribe_url` |
+| `SITE_URL` | Yes | `https://murallery.com` — brand/home links and blog asset rewriting |
+| `SESSION_SECRET` | Yes | Long random string (prod refuses the weak default) |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Yes | Bootstrap admin (first boot only when users table empty) |
+| `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY` | No | Admin image uploads → Storage at `artists/*` and `works/*` |
+| `SUPABASE_STORAGE_BUCKET` | No | Default `uploads` |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | No | OAuth; redirect `{BASE_URL}/auth/google/callback` |
+| `CORS_ORIGINS` | No | Defaults include apex + www; same-origin requests do not need CORS |
+| `RESEND_API_KEY` | No* | Thank-you + owner notify via Resend. *Unset = skip mail, signup still OK |
+| `MAIL_FROM` | No | e.g. `Murallery <hello@murallery.com>` — verify domain in Resend + Cloudflare DNS |
+| `FORMSPREE_FORM_ID` | No | Optional backup forward (`mjywnowo`) |
 
-After a failed deploy: open **Logs**, confirm `Using Node version 22.22.0` (not `(default)` / Node 24), then **Manual Deploy → Deploy latest commit**.
+Schema: `../supabase/migrations/`. Copy data from SQLite: `npm run migrate:postgres` (needs `SQLITE_PATH` + `DATABASE_URL`). Local smoke: `node ../scripts/smoke-api-health.mjs`.
 
-### Jack checklist (you must do this — agents cannot create your Render account)
+### Resend DNS (Cloudflare for murallery.com)
 
-1. Create a [Render](https://render.com) account and connect the **GitHub** repo `realjackmo/murallery`.
-2. **New → Blueprint** (or Web Service) pointing at this repo / `render.yaml`. Confirm root dir `backend`, build `npm install`, start `npm start`, plan **Free**, Node **22.22.0**.
-3. Fill the **Render environment checklist** above (`SESSION_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` at minimum).
-4. Click **Deploy**. Wait for a green deploy; open `https://<your-service>.onrender.com/health`.
-5. Sign in at `/login` with `ADMIN_EMAIL` / `ADMIN_PASSWORD`. Change the password after first login.
-6. Confirm Dashboard `BASE_URL=https://murallery-j0sv.onrender.com` matches `admin/config.js`, then **Manual Deploy** once so OAuth/cookies use the right origin.
-7. Optional Google: authorized origin = `BASE_URL`; redirect = `{BASE_URL}/auth/google/callback`.
+In Resend → Domains, add `murallery.com` (or a send subdomain), then create the records Resend shows. Typical Cloudflare entries (DNS only / grey cloud, not proxied):
 
-### Live URL (Pages → Render)
+| Type | Name | Content (example — copy exact values from Resend) | Priority |
+| --- | --- | --- | --- |
+| MX | `send` | `feedback-smtp.<region>.amazonses.com` | 10 |
+| TXT | `send` | `v=spf1 include:amazonses.com ~all` | — |
+| TXT | `resend._domainkey` | DKIM `p=…` value from Resend | — |
 
-Static Pages `admin/config.js` sets:
+Optional: add a DMARC TXT at `_dmarc` if you do not already have one. Then set Vercel env `RESEND_API_KEY`, `MAIL_FROM=Murallery <hello@murallery.com>` (or your verified address), and ensure `ADMIN_EMAIL=realjackmo@gmail.com`.
 
-```js
-window.ADMIN_BASE = "https://murallery-j0sv.onrender.com";
-```
+### Local vs production
 
-Then https://murallery.com/admin/ redirects to `{ADMIN_BASE}/login`.
+- **Local:** leave `DATABASE_URL` unset to use SQLite under `SQLITE_PATH` (default `./data/murallery.sqlite`).
+- **Vercel production:** set `DATABASE_URL` (and usually Supabase Storage). Do not rely on ephemeral `/tmp` SQLite for durable data.
+
+`admin/config.js` and `js/site-config.js` use same-origin empty bases, so https://murallery.com/admin/ and public APIs hit this app on Vercel.
 
 ## Scripts
 
@@ -283,6 +249,6 @@ Then https://murallery.com/admin/ redirects to `{ADMIN_BASE}/login`.
 | --- | --- |
 | `npm start` | Run server (auto-seeds artists when table empty) |
 | `npm run dev` | Run with `--watch` |
-| `npm test` | Waitlist CORS, UTM, CSV export, and unsubscribe tests |
+| `npm test` | Waitlist signup/email, CORS, UTM, CSV export, and unsubscribe tests |
 | `npm run db:init` | Create/migrate DB + bootstrap admin + seed artists if empty, then exit |
 | `npm run import:artists` | Seed artists/works/photos from `data/*.csv` (no-op if not empty; `--force` replaces) |

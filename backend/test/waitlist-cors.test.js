@@ -64,6 +64,8 @@ describe('POST /api/waitlist', () => {
   let tmpDir;
 
   before(async () => {
+    process.env.WAITLIST_CHECK_MX = '0';
+    delete process.env.RESEND_API_KEY;
     tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'murallery-waitlist-'));
     process.env.SQLITE_PATH = path.join(tmpDir, 'test.sqlite');
     process.env.ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'admin@murallery.test';

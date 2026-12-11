@@ -3,7 +3,7 @@
  * 1) Move the GitHub Pages admin shim so Express owns /admin.
  * 2) Copy the public static site into `public/` (Vercel outputDirectory).
  *
- * Pages/Render deploys from git unchanged (this script only runs on Vercel).
+ * This script only runs on Vercel builds.
  * Backend source, api/, scripts/, env, and DB files are never copied into public/.
  */
 import fs from 'node:fs';
