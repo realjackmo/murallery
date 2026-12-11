@@ -1,3 +1,6 @@
+# Root install (Vercel / local api entry)
+node_modules/
+
 # Vercel build output (created by scripts/vercel-prepare.mjs)
 /public/
 .vercel-pages-admin-shim/

@@ -3,9 +3,13 @@
 const crypto = require('crypto');
 const path = require('path');
 const bcrypt = require('bcrypt');
-const { openSqliteClient, resolveSqlitePath } = require('./sqlite-client');
 
 const BCRYPT_ROUNDS = 12;
+
+function resolveSqlitePath() {
+  // Lazy require so Vercel/Postgres never loads better-sqlite3.
+  return require('./sqlite-client').resolveSqlitePath();
+}
 
 function generateUnsubscribeToken() {
   return crypto.randomBytes(24).toString('hex');
@@ -267,7 +271,7 @@ async function createDb(options = {}) {
   const postgres = usePostgres();
   const db = postgres
     ? require('./postgres-client').openPostgresClient()
-    : openSqliteClient();
+    : require('./sqlite-client').openSqliteClient();
 
   if (postgres) {
     if (options.skipMigrate !== true) {

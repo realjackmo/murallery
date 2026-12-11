@@ -4,6 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const { Pool, types } = require('pg');
 const { normalizeSql, normalizeParams, bindNamed, qmarksToDollar } = require('./sql');
+const { createPgPoolConfig } = require('./pg-config');
 
 // Match better-sqlite3 JSON: return ints as numbers (BIGSERIAL is int8).
 types.setTypeParser(types.builtins.INT8, (val) => {
@@ -48,17 +49,7 @@ function withReturning(sql) {
 }
 
 function openPostgresClient(databaseUrl = process.env.DATABASE_URL) {
-  if (!databaseUrl) {
-    throw new Error('DATABASE_URL is required for Postgres mode');
-  }
-
-  const pool = new Pool({
-    connectionString: databaseUrl,
-    max: Number(process.env.PG_POOL_MAX || 4),
-    idleTimeoutMillis: 10_000,
-    connectionTimeoutMillis: 10_000,
-    ssl: process.env.PG_SSL === '0' ? false : undefined,
-  });
+  const pool = new Pool(createPgPoolConfig(databaseUrl));
 
   function makeStatement(executor, sql) {
     return {

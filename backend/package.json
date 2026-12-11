@@ -18,9 +18,7 @@
   "dependencies": {
     "@supabase/supabase-js": "^2.49.1",
     "bcrypt": "^5.1.1",
-    "better-sqlite3": "^11.7.0",
     "connect-pg-simple": "^10.0.0",
-    "connect-sqlite3": "^0.9.15",
     "cookie-parser": "^1.4.7",
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
@@ -31,5 +29,9 @@
     "passport-google-oauth20": "^2.0.0",
     "passport-local": "^1.0.0",
     "pg": "^8.13.1"
+  },
+  "optionalDependencies": {
+    "better-sqlite3": "^11.7.0",
+    "connect-sqlite3": "^0.9.15"
   }
 }

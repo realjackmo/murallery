@@ -28,16 +28,33 @@ function assertSessionSecret(isProd) {
   }
 }
 
-function createSessionStore() {
+function createSessionStore(db) {
   if (usePostgres()) {
     const PgStore = require('connect-pg-simple')(session);
-    return new PgStore({
-      conString: process.env.DATABASE_URL,
+    // Reuse the app Pool (SSL + pooler settings) and the migrated `session` table.
+    const storeOpts = {
       tableName: 'session',
       createTableIfMissing: true,
-    });
+    };
+    if (db && db.pool) {
+      storeOpts.pool = db.pool;
+    } else {
+      const { Pool } = require('pg');
+      const { createPgPoolConfig } = require('./db/pg-config');
+      storeOpts.pool = new Pool(createPgPoolConfig());
+    }
+    return new PgStore(storeOpts);
   }
-  const SQLiteStore = require('connect-sqlite3')(session);
+  let SQLiteStore;
+  try {
+    SQLiteStore = require('connect-sqlite3')(session);
+  } catch (err) {
+    throw new Error(
+      'SQLite sessions require optional dependency connect-sqlite3. ' +
+        'Install it locally, or set DATABASE_URL for Postgres sessions. ' +
+        `Original error: ${err.message}`
+    );
+  }
   return new SQLiteStore({
     db: 'sessions.sqlite',
     dir: path.dirname(resolveDbPath()),
@@ -85,7 +102,7 @@ async function createApp(options = {}) {
 
   app.use(
     session({
-      store: createSessionStore(),
+      store: createSessionStore(db),
       name: 'murallery.sid',
       secret: process.env.SESSION_SECRET || 'dev-only-insecure-secret',
       resave: false,
@@ -102,14 +119,17 @@ async function createApp(options = {}) {
   app.use(passport.initialize());
   app.use(passport.session());
 
-  app.get('/health', (req, res) => {
+  const healthHandler = (req, res) => {
     res.json({
       ok: true,
       googleOAuth: googleOAuthEnabled(),
       dialect: db.dialect,
       db: db.dialect === 'postgres' ? 'postgres' : path.basename(resolveDbPath()),
     });
-  });
+  };
+  app.get('/health', healthHandler);
+  // Vercel clients often probe /api/health; Express also owns /api/* mounts.
+  app.get('/api/health', healthHandler);
 
   app.use('/auth', createAuthRouter());
   app.use('/api/waitlist', createWaitlistRouter(db));

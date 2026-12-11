@@ -1,9 +1,15 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "installCommand": "npm install --prefix backend",
+  "installCommand": "npm install",
   "buildCommand": "node scripts/vercel-prepare.mjs",
   "outputDirectory": "public",
+  "functions": {
+    "api/index.js": {
+      "includeFiles": "{backend/**,supabase/migrations/**}",
+      "maxDuration": 30
+    }
+  },
   "rewrites": [
     { "source": "/health", "destination": "/api" },
     { "source": "/auth/:path*", "destination": "/api" },
@@ -15,6 +21,9 @@
     { "source": "/admin/:path*", "destination": "/api" },
     { "source": "/artists", "destination": "/api" },
     { "source": "/artists/:path*", "destination": "/api" },
-    { "source": "/uploads/:path*", "destination": "/api" }
+    { "source": "/uploads/:path*", "destination": "/api" },
+    { "source": "/css/:path*", "destination": "/api" },
+    { "source": "/js/:path*", "destination": "/api" },
+    { "source": "/img/:path*", "destination": "/api" }
   ]
 }

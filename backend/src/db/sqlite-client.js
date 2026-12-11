@@ -2,7 +2,6 @@
 
 const fs = require('fs');
 const path = require('path');
-const Database = require('better-sqlite3');
 const { normalizeParams } = require('./sql');
 
 function resolveSqlitePath() {
@@ -13,6 +12,19 @@ function resolveSqlitePath() {
   return path.isAbsolute(configured)
     ? configured
     : path.resolve(__dirname, '..', '..', configured);
+}
+
+function loadBetterSqlite3() {
+  try {
+    // Lazy: never load on the Vercel/Postgres path.
+    return require('better-sqlite3');
+  } catch (err) {
+    throw new Error(
+      'SQLite mode requires optional dependency better-sqlite3. ' +
+        'Install it locally, or set DATABASE_URL to use Postgres. ' +
+        `Original error: ${err.message}`
+    );
+  }
 }
 
 function wrapStatement(stmt) {
@@ -37,6 +49,7 @@ function wrapStatement(stmt) {
 }
 
 function openSqliteClient() {
+  const Database = loadBetterSqlite3();
   const dbPath = resolveSqlitePath();
   fs.mkdirSync(path.dirname(dbPath), { recursive: true });
   const db = new Database(dbPath);
