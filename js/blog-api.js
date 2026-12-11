@@ -1,5 +1,5 @@
 /**
- * Public blog API helpers for GitHub Pages (CORS → Render).
+ * Public blog API helpers (same-origin on Vercel by default).
  */
 (function (global) {
   "use strict";
@@ -10,7 +10,8 @@
     var override = typeof global.MURALLERY_API_BASE === "string" ? global.MURALLERY_API_BASE.trim() : "";
     if (override) return override.replace(/\/$/, "");
     var cfg = global.MuralleryConfig || {};
-    return String(cfg.API_BASE || "https://murallery-j0sv.onrender.com").replace(/\/$/, "");
+    var base = typeof cfg.API_BASE === "string" ? cfg.API_BASE : "";
+    return String(base).replace(/\/$/, "");
   }
 
   function siteOrigin() {
@@ -43,7 +44,7 @@
   }
 
   /**
-   * Fetch JSON with one retry (helps when Render free tier is cold).
+   * Fetch JSON with one retry on transient network failures.
    */
   async function fetchJson(path, options) {
     var url = apiBase() + path;

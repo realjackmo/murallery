@@ -74,7 +74,7 @@ describe('waitlist UTM, CSV export, unsubscribe', () => {
     process.env.SQLITE_PATH = path.join(tmpDir, 'test.sqlite');
     process.env.ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'admin@murallery.test';
     process.env.ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'test-admin-password-123';
-    process.env.BASE_URL = 'https://murallery-j0sv.onrender.com';
+    process.env.BASE_URL = 'https://murallery.com';
     db = await createDb({ seedArtists: false, seedBlog: false });
 
     const app = express();
@@ -212,7 +212,7 @@ describe('waitlist UTM, CSV export, unsubscribe', () => {
     assert.match(lines[1], new RegExp(`^${email},api,ads,cpc,q1,`));
     assert.match(
       lines[1],
-      /https:\/\/murallery-j0sv\.onrender\.com\/unsubscribe\?token=[a-f0-9]+/
+      /https:\/\/murallery\.com\/unsubscribe\?token=[a-f0-9]+/
     );
     assert.match(lines[1], /,0,https:/);
   });

@@ -177,7 +177,7 @@
   <script>
     (function () {
       var base = typeof window.ADMIN_BASE === "string" ? window.ADMIN_BASE.trim() : "";
-      // Empty base = same-origin (Vercel). Non-empty = external Render until cutover.
+      // Empty base = same-origin (Vercel). Non-empty = custom override (e.g. localhost).
       var target = (base ? base.replace(/\/$/, "") : "") + "/login";
       window.location.replace(target);
     })();

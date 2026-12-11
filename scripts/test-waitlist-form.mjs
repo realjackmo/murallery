@@ -13,11 +13,11 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 
 const FORMSPREE = 'https://formspree.io/f/mjywnowo';
-const WAITLIST = 'https://murallery-j0sv.onrender.com/api/waitlist';
+const WAITLIST = '/api/waitlist';
 
 assert.match(html, new RegExp(`action="${FORMSPREE.replace(/\./g, '\\.')}"`));
 assert.match(html, /DEFAULT_FORMSPREE_URL\s*=\s*"https:\/\/formspree\.io\/f\/mjywnowo"/);
-assert.match(html, /DEFAULT_WAITLIST_URL\s*=\s*"https:\/\/murallery-j0sv\.onrender\.com\/api\/waitlist"/);
+assert.match(html, /DEFAULT_WAITLIST_URL\s*=\s*"\/api\/waitlist"/);
 assert.match(html, /Promise\.allSettled\(\[postFormspree\(email\),\s*postWaitlist\(email\)\]\)/);
 assert.match(html, /var submitting = false/);
 assert.match(html, /if \(submitting \|\| button\.disabled\) return/);
@@ -27,8 +27,9 @@ assert.match(html, /track\("waitlist_success"\)/);
 assert.match(html, /track\("waitlist_error"\)/);
 assert.match(html, /payload\.utm\s*=\s*utm/);
 assert.match(html, /Formspree body stays email/);
-assert.doesNotMatch(html, /action="https:\/\/murallery-j0sv\.onrender\.com\/api\/waitlist"/);
+assert.doesNotMatch(html, /action="\/api\/waitlist"/);
 assert.ok(html.includes(WAITLIST), 'waitlist API URL must still be present for the JSON POST');
+assert.doesNotMatch(html, /onrender\.com/);
 assert.ok(html.includes('src="/js/site-config.js"'), 'homepage must load site-config.js');
 assert.ok(html.includes('src="/js/gtm-boot.js"'), 'homepage must load gtm-boot.js');
 assert.ok(html.includes('src="/js/site.js"'), 'homepage must load shared site.js');
@@ -38,6 +39,8 @@ const configJs = fs.readFileSync(path.join(root, 'js/site-config.js'), 'utf8');
 assert.match(configJs, /GTM_CONTAINER_ID\s*=\s*"GTM-M6NQDDNB"/);
 assert.match(configJs, /GA4_MEASUREMENT_ID\s*=\s*"G-XXXXXXXXXX"/);
 assert.match(configJs, /instagram:\s*""/);
+assert.match(configJs, /var API_BASE = "";/);
+assert.doesNotMatch(configJs, /onrender\.com/);
 
 const gtmBoot = fs.readFileSync(path.join(root, 'js/gtm-boot.js'), 'utf8');
 assert.match(gtmBoot, /consent",\s*"default"/);

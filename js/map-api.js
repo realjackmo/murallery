@@ -1,5 +1,5 @@
 /**
- * Public map pins API helpers for GitHub Pages (CORS → Render).
+ * Public map pins API helpers (same-origin on Vercel by default).
  * One item = one artwork pin.
  */
 (function (global) {
@@ -9,7 +9,8 @@
     var override = typeof global.MURALLERY_API_BASE === "string" ? global.MURALLERY_API_BASE.trim() : "";
     if (override) return override.replace(/\/$/, "");
     var cfg = global.MuralleryConfig || {};
-    return String(cfg.API_BASE || "https://murallery-j0sv.onrender.com").replace(/\/$/, "");
+    var base = typeof cfg.API_BASE === "string" ? cfg.API_BASE : "";
+    return String(base).replace(/\/$/, "");
   }
 
   function sleep(ms) {

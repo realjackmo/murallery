@@ -31,19 +31,10 @@
 
   /**
    * Backend origin for public blog, map, and waitlist APIs.
-   * Pages production stays on Render until DNS cutover.
-   * Vercel previews (*.vercel.app) use same-origin (empty string).
-   * At cutover, change this to "" so murallery.com hits Vercel APIs.
+   * Empty string = same-origin (Vercel serves static + Express together).
    * Override locally with window.MURALLERY_API_BASE = "http://localhost:3000".
    */
-  var API_BASE = (function () {
-    var host =
-      typeof global.location !== "undefined" && global.location.hostname
-        ? global.location.hostname
-        : "";
-    if (/\.vercel\.app$/i.test(host)) return "";
-    return "https://murallery-j0sv.onrender.com";
-  })();
+  var API_BASE = "";
 
   global.MuralleryConfig = {
     GTM_CONTAINER_ID: GTM_CONTAINER_ID,

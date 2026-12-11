@@ -28,7 +28,7 @@ async function makeTempDb(fileName) {
   process.env.SEED_MAP_PINS = '0';
   process.env.ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'admin@murallery.test';
   process.env.ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'test-admin-password-123';
-  process.env.BASE_URL = 'https://murallery-j0sv.onrender.com';
+  process.env.BASE_URL = 'https://murallery.com';
   const db = await createDb({
     seedArtists: false,
     seedBlog: false,

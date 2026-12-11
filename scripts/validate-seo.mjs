@@ -111,7 +111,7 @@ for (const loc of [
 assert.equal(
   sitemap.includes('https://murallery.com/blog/eduardo-kobra/'),
   false,
-  'static sitemap must omit per-post URLs (those come from Render /sitemap-blog.xml)'
+  'static sitemap must omit per-post URLs (those come from /sitemap-blog.xml)'
 );
 assert.equal(
   sitemap.includes('https://murallery.com/blog/welcome/'),
@@ -138,7 +138,8 @@ assert.ok(
 
 const robots = read('robots.txt');
 assert.match(robots, /Sitemap:\s*https:\/\/murallery\.com\/sitemap\.xml/);
-assert.match(robots, /Sitemap:\s*https:\/\/murallery-j0sv\.onrender\.com\/sitemap-blog\.xml/);
+assert.match(robots, /Sitemap:\s*https:\/\/murallery\.com\/sitemap-blog\.xml/);
+assert.doesNotMatch(robots, /onrender\.com/);
 assert.match(robots, /Disallow:\s*\/admin\/?/);
 
 const blogIndex = read('blog/index.html');

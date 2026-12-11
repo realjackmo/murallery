@@ -2,7 +2,7 @@
 
 /**
  * Seed one demo pin per sample work. Never updates an existing work_id pin,
- * so admin unpublish/delete wins across Render /tmp resets.
+ * so admin unpublish/delete wins across ephemeral SQLite resets.
  *
  * W004 and W008 intentionally share the same coordinates so the public map
  * can demo separate overlapping pins.
